@@ -1880,19 +1880,29 @@ window.copyPublicUrl = function () {
             '<div class="floating-guest-ctrl"><button type="button" class="float-btn" id="gMusic">MUSIK<br>OFF</button><button type="button" class="float-btn" id="gScroll">AUTO<br>OFF</button></div>';
           const fr = ov.querySelector('iframe');
       if (fr) {
-        fr.addEventListener('load', function () {
+        const applyGuestToFrame = function () {
           try {
             var doc = fr.contentDocument || (fr.contentWindow && fr.contentWindow.document);
             if (!doc || !doc.body) return;
-            var targets = ['Tamu Undangan', 'Tamu Kehormatan', 'Nama Tamu'];
+            var targetGuest = (params.get('to') || '').trim() || (typeof guest === 'string' && guest.trim()) || 'Tamu Kehormatan';
+            var placeholders = ['Tamu Undangan', 'Tamu Kehormatan', 'Nama Tamu'];
             var walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
             var node;
             while ((node = walker.nextNode())) {
-              var txt = (node.nodeValue || '').trim();
-              if (targets.indexOf(txt) !== -1) {
-                node.nodeValue = node.nodeValue.replace(txt, rawGuest);
+              var rawVal = node.nodeValue || '';
+              var trimmed = rawVal.trim();
+              if (placeholders.indexOf(trimmed) !== -1) {
+                node.nodeValue = rawVal.replace(trimmed, targetGuest);
               }
             }
+          } catch (e) {}
+        };
+        fr.addEventListener('load', function () {
+          applyGuestToFrame();
+          setTimeout(applyGuestToFrame, 120);
+          setTimeout(applyGuestToFrame, 400);
+        });
+      }}
           } catch (e) {}
         }, { once: true });
       }
