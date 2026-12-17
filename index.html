@@ -918,7 +918,8 @@
 
       function buildHtml(data, opts) {
         opts = opts || {};
-        const guest = esc(opts.guestName || 'Tamu Kehormatan');
+        const rawGuest = String(opts.guestName || 'Tamu Kehormatan').trim() || 'Tamu Kehormatan';
+  const guest = esc(rawGuest);
         if (data.html && data.html.trim().length > 20) {
           const ytUrl = String(data.youtube || '').trim();
           const ytEmbed = getYtEmbed(ytUrl);
@@ -1878,6 +1879,23 @@ window.copyPublicUrl = function () {
             '<div id="guestMusicMount" style="display:none"></div>' +
             '<div class="floating-guest-ctrl"><button type="button" class="float-btn" id="gMusic">MUSIK<br>OFF</button><button type="button" class="float-btn" id="gScroll">AUTO<br>OFF</button></div>';
           const fr = ov.querySelector('iframe');
+      if (fr) {
+        fr.addEventListener('load', function () {
+          try {
+            var doc = fr.contentDocument || (fr.contentWindow && fr.contentWindow.document);
+            if (!doc || !doc.body) return;
+            var targets = ['Tamu Undangan', 'Tamu Kehormatan', 'Nama Tamu'];
+            var walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+            var node;
+            while ((node = walker.nextNode())) {
+              var txt = (node.nodeValue || '').trim();
+              if (targets.indexOf(txt) !== -1) {
+                node.nodeValue = node.nodeValue.replace(txt, guest);
+              }
+            }
+          } catch (e) {}
+        });
+      }
           fr.srcdoc = buildHtml(inv, { coverOnly: false, guestName: guest });
           let mOn = false, sOn = false, sInt = null;
           document.getElementById('gMusic').onclick = function () {
