@@ -1529,7 +1529,12 @@ function renderMyInvites() {
     const themeObj = themes.find(t => (t.code || t.id || t.slug) === curTheme) || themes[0] || {};
     const activeThemeLabel = themeObj.name || themeObj.title || curTheme || 'Tema Default';
     const activeCatLabel = themeObj.cat || inv.category || '';
-    const previewHtml = (typeof buildHtml === 'function') ? buildHtml(Object.assign({ title: inv.title || 'Undangan', themeCode: curTheme }, inv.data || {}), { catalogPreview: true }) : '';
+    const mergedData = Object.assign({}, (inv.data && typeof inv.data === 'object') ? inv.data : {}, {
+      title: inv.title || (inv.data && inv.data.title) || 'Undangan',
+      themeCode: curTheme,
+      html: (inv.data && inv.data.html) || themeObj.html || ''
+    });
+    const previewHtml = (typeof buildHtml === 'function') ? buildHtml(mergedData, { catalogPreview: false, guestName: 'Tamu Undangan' }) : '';
     const optsHtml = themes.map(t => {
       const code = t.code || t.id || t.slug || '';
       const label = t.name || t.title || code;
@@ -1539,7 +1544,7 @@ function renderMyInvites() {
     const safeSlug = encodeURIComponent(inv.slug || '');
     const jsSlug = JSON.stringify(String(inv.slug || ''));
     return '<div class="item-row" style="display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid #cbd5e1;border-radius:12px;margin-bottom:14px;background:#fff;">' +
-      '<div style="position:relative;height:150px;border-radius:10px;overflow:hidden;border:1px solid #e2e8f0;background:#0f172a;">' +
+      '<div style="position:relative;height:180px;border-radius:10px;overflow:hidden;border:1px solid #e2e8f0;background:#0f172a;">' +
         '<iframe srcdoc="' + esc(previewHtml) + '" style="width:200%;height:200%;transform:scale(0.5);transform-origin:0 0;border:0;pointer-events:none;" loading="lazy"></iframe>' +
       '</div>' +
       '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
@@ -1550,7 +1555,7 @@ function renderMyInvites() {
         '<a class="btn gold sm" target="_blank" href="?u=' + safeSlug + '">Buka Link</a>' +
       '</div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
-        '<button type="button" class="btn sm" onclick="openEditorForSlug(' + jsSlug + ')">Edit Data</button>' +
+        '<button type="button" class="btn sm" onclick="window.openEditorForSlug(' + jsSlug + ')">Edit Data</button>' +
         '<select class="input sm" style="max-width:240px;" onchange="changeInviteThemeKeepSlug(' + jsSlug + ', this.value)">' +
           '<option value="">-- Ganti Jenis Tema (Link Tetap) --</option>' + optsHtml +
         '</select>' +
@@ -1568,42 +1573,44 @@ function renderMyInvites() {
   }, 1000);
 }
 window.openEditorForSlug = function (slug) {
-  if (!slug) { if (typeof panel === 'function') panel('editor'); return; }
   try {
     const list = Array.isArray(DB.invitations) ? DB.invitations : [];
     const rawMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_BY_SLUG_V1') || '{}');
-    const inv = list.find(x => x && x.slug === slug) || (rawMap && rawMap[slug]) || null;
-    if (inv) {
-      const curTheme = inv.themeCode || inv.theme || (inv.data && inv.data.themeCode) || '';
-      if (curTheme && Array.isArray(DB.themes)) {
-        const found = DB.themes.find(t => (t.code || t.id || t.slug) === curTheme);
-        if (found) selectedTheme = found;
-      }
-      if (typeof panel === 'function') panel('editor');
-      const slugEl = document.getElementById('edSlug');
-      if (slugEl) slugEl.value = inv.slug || '';
-      const themeSel = document.getElementById('edThemeSelect');
-      if (themeSel && curTheme) {
-        themeSel.value = curTheme;
-        if (typeof window.onEditorThemeChange === 'function') window.onEditorThemeChange();
-      }
-      const payload = (inv.data && typeof inv.data === 'object') ? inv.data : inv;
-      Object.keys(payload || {}).forEach(k => {
-        const el = document.getElementById(k);
-        if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) {
-          if (el.type === 'checkbox') el.checked = Boolean(payload[k]);
-          else if (typeof payload[k] === 'string' || typeof payload[k] === 'number') el.value = String(payload[k]);
-        }
-      });
-      if (inv.title && document.getElementById('edTitle') && !document.getElementById('edTitle').value) {
-        document.getElementById('edTitle').value = inv.title;
-      }
-      if (typeof updatePublicUrlBox === 'function') updatePublicUrlBox();
-      if (typeof updateEditorPreview === 'function') updateEditorPreview();
-      return;
+    const inv = slug ? (list.find(x => x && x.slug === slug) || (rawMap && rawMap[slug]) || null) : null;
+    const themes = Array.isArray(DB.themes) ? DB.themes : [];
+    const curTheme = inv ? (inv.themeCode || inv.theme || (inv.data && inv.data.themeCode) || '') : '';
+    if (curTheme && themes.length) {
+      const found = themes.find(t => (t.code || t.id || t.slug) === curTheme);
+      if (found) window.selectedTheme = selectedTheme = found;
     }
-  } catch (e) {}
-  if (typeof panel === 'function') panel('editor');
+    if (typeof panel === 'function') panel('editor');
+    setTimeout(function () {
+      try {
+        const slugEl = document.getElementById('edSlug');
+        if (slugEl && inv && inv.slug) slugEl.value = inv.slug;
+        const themeSel = document.getElementById('edThemeSelect');
+        if (themeSel && curTheme) {
+          themeSel.value = curTheme;
+          if (typeof window.onEditorThemeChange === 'function') window.onEditorThemeChange();
+        }
+        const payload = inv ? ((inv.data && typeof inv.data === 'object') ? inv.data : inv) : {};
+        Object.keys(payload || {}).forEach(k => {
+          const el = document.getElementById(k);
+          if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) {
+            if (el.type === 'checkbox') el.checked = Boolean(payload[k]);
+            else if (typeof payload[k] === 'string' || typeof payload[k] === 'number') el.value = String(payload[k]);
+          }
+        });
+        if (inv && inv.title && document.getElementById('edTitle') && !document.getElementById('edTitle').value) {
+          document.getElementById('edTitle').value = inv.title;
+        }
+        if (typeof updatePublicUrlBox === 'function') updatePublicUrlBox();
+        if (typeof updateEditorPreview === 'function') updateEditorPreview();
+      } catch (innerErr) {}
+    }, 60);
+  } catch (e) {
+    if (typeof panel === 'function') panel('editor');
+  }
 };
 
       // PROFIL
