@@ -880,7 +880,34 @@
         }).catch(function () {});
       }
 
-      function saveDB(opts) {
+      
+window.changeInviteThemeKeepSlug = function (slug, newThemeCode) {
+  if (!slug || !newThemeCode) return;
+  try {
+    var list = (typeof DB !== 'undefined' && Array.isArray(DB.invitations)) ? DB.invitations : [];
+    var idx = list.findIndex(function (x) { return x && x.slug === slug; });
+    if (idx !== -1) {
+      list[idx].themeCode = newThemeCode;
+      list[idx].theme = newThemeCode;
+      if (list[idx].data && typeof list[idx].data === 'object') {
+        list[idx].data.themeCode = newThemeCode;
+      }
+    }
+    var rawMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_BY_SLUG_V1') || '{}');
+    if (rawMap && rawMap[slug]) {
+      rawMap[slug].themeCode = newThemeCode;
+      rawMap[slug].theme = newThemeCode;
+      if (rawMap[slug].data && typeof rawMap[slug].data === 'object') {
+        rawMap[slug].data.themeCode = newThemeCode;
+      }
+      localStorage.setItem('SIMADU_INVITE_BY_SLUG_V1', JSON.stringify(rawMap));
+    }
+    if (typeof saveDB === 'function') saveDB();
+    if (typeof panel === 'function') panel('undanganku');
+  } catch (e) {}
+};
+
+function saveDB(opts) {
         try {
           localStorage.setItem(STORE_KEY, JSON.stringify(DB));
           if (!opts || opts.cloud !== false) syncCloudBackground();
@@ -1466,15 +1493,86 @@ window.copyPublicUrl = function () {
         if (d <= 0) return 'Habis / Kadaluarsa';
         return 'Sisa ' + Math.floor(d / DAY_MS) + ' Hari ' + Math.floor((d % DAY_MS) / 3600000) + ' Jam ' + Math.floor((d % 3600000) / 60000) + ' Menit';
       }
-      function renderMyInvites() {
-        const s = getSession(), box = document.getElementById('myInvitesBox');
-        if (!s) { box.innerHTML = '<p>Silakan login terlebih dahulu.</p>'; return; }
-        const list = isAdmin() ? DB.invitations : DB.invitations.filter(x => x.owner === s);
-        box.innerHTML = list.map(i =>
-          '<div class="item-row"><div><b>' + esc(i.title) + '</b> (<code>/' + esc(i.slug) + '</code>)<br><small style="color:#166534">' + remText(i) + '</small></div>' +
-          '<a class="btn gold sm" target="_blank" href="?u=' + encodeURIComponent(i.slug) + '">Buka Link</a></div>'
-        ).join('') || '<p>Belum ada undangan tersimpan.</p>';
+function renderMyInvites() {
+  const box = document.getElementById('myInvitesBox');
+  if (!box) return;
+  let list = Array.isArray(DB.invitations) ? DB.invitations.slice() : [];
+  try {
+    const rawMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_BY_SLUG_V1') || '{}');
+    const seen = new Set(list.map(x => x && x.slug));
+    Object.keys(rawMap || {}).forEach(slugKey => {
+      const item = rawMap[slugKey];
+      if (item && item.slug && !seen.has(item.slug)) {
+        list.push(item);
+        seen.add(item.slug);
       }
+    });
+  } catch (e) {}
+  if (!list.length) {
+    box.innerHTML = '<p>Belum ada undangan tersimpan.</p>';
+    return;
+  }
+  const themes = Array.isArray(DB.themes) ? DB.themes : [];
+  const fmtCountdown = (inv) => {
+    if (inv.locked) return 'Terkunci';
+    const exp = Number(inv.expiresAt) || (Date.now() + (inv.isVip ? 90 : 1) * 86400000);
+    const diff = exp - Date.now();
+    if (diff <= 0) return 'Habis / Kadaluarsa';
+    const days = Math.floor(diff / 86400000);
+    const hrs = Math.floor((diff % 86400000) / 3600000);
+    const mins = Math.floor((diff % 3600000) / 60000);
+    const secs = Math.floor((diff % 60000) / 1000);
+    return 'Sisa ' + days + 'h ' + hrs + 'j ' + mins + 'm ' + secs + 'd';
+  };
+  box.innerHTML = list.map((inv, idx) => {
+    const curTheme = inv.themeCode || inv.theme || (inv.data && inv.data.themeCode) || '';
+    const optsHtml = themes.map(t => {
+      const code = t.code || t.id || t.slug || '';
+      const label = t.name || t.title || code;
+      const sel = code === curTheme ? ' selected' : '';
+      return '<option value="' + esc(code) + '"' + sel + '>' + esc(label) + '</option>';
+    }).join('');
+    const safeSlug = encodeURIComponent(inv.slug || '');
+    const jsSlug = JSON.stringify(String(inv.slug || ''));
+    return '<div class="item-row" style="display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:10px;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
+        '<div><b>' + esc(inv.title || 'Undangan Aktif') + '</b><br>' +
+        '<small>Link: <code>?u=' + esc(inv.slug || '') + '</code></small><br>' +
+        '<small class="invite-countdown" data-exp="' + (Number(inv.expiresAt) || '') + '" data-vip="' + (inv.isVip ? '1' : '0') + '" style="color:#166534;font-weight:600;">' + fmtCountdown(inv) + '</small></div>' +
+        '<a class="btn gold sm" target="_blank" href="?u=' + safeSlug + '">Buka Link</a>' +
+      '</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+        '<button type="button" class="btn sm" onclick="openEditorForSlug(' + jsSlug + ')">Edit Data</button>' +
+        '<select class="input sm" style="max-width:220px;" onchange="changeInviteThemeKeepSlug(' + jsSlug + ', this.value)">' +
+          '<option value="">-- Ganti Tema (Link Tetap) --</option>' + optsHtml +
+        '</select>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+  if (window._myInvitesTimer) clearInterval(window._myInvitesTimer);
+  window._myInvitesTimer = setInterval(() => {
+    const els = document.querySelectorAll('#myInvitesBox .invite-countdown');
+    if (!els.length) { clearInterval(window._myInvitesTimer); return; }
+    els.forEach((el, i) => {
+      const item = list[i] || {};
+      el.textContent = fmtCountdown(item);
+    });
+  }, 1000);
+}
+window.openEditorForSlug = function (slug) {
+  if (!slug) { if (typeof panel === 'function') panel('editor'); return; }
+  try {
+    const list = Array.isArray(DB.invitations) ? DB.invitations : [];
+    const rawMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_BY_SLUG_V1') || '{}');
+    const inv = list.find(x => x && x.slug === slug) || (rawMap && rawMap[slug]) || null;
+    if (inv) {
+      const slugEl = document.getElementById('edSlug');
+      if (slugEl) slugEl.value = inv.slug;
+      if (typeof loadInviteToEditor === 'function') loadInviteToEditor(inv);
+    }
+  } catch (e) {}
+  if (typeof panel === 'function') panel('editor');
+};
 
       // PROFIL
       window.doLogin = function () {
