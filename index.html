@@ -945,7 +945,56 @@
             .replace(/\{\{bg_2\}\}/g, data.bg2 || '')
             .replace(/\{\{bg_3\}\}/g, data.bg3 || '');
           if (ytUrl && !/\{\{(?:youtube|link_youtube)\}\}/.test(data.html)) {
-            if (/<\/body>/i.test(custom)) custom = custom.replace(/<\/body>/i, ytBlock + '</body>');
+            if (/<\/body>/i.test(custom)) custom = custom.replace(/<\/body>/i, ytBlock + '
+<script>
+(function simaduSaveAndLinkGuard() {
+  try {
+    function collectEditorSnapshot() {
+      var params = new URLSearchParams(window.location.search || '');
+      var slugInput = document.querySelector('input[placeholder*="slug" i], input[id*="slug" i], input[name*="slug" i]');
+      var slug = (slugInput && slugInput.value ? slugInput.value : (params.get('u') || '')).trim();
+      var fields = {};
+      document.querySelectorAll('input, textarea, select').forEach(function (el) {
+        var key = el.id || el.name || el.getAttribute('placeholder') || '';
+        if (key && el.type !== 'password') {
+          fields[key] = el.value;
+        }
+      });
+      return { slug: slug, fields: fields, updatedAt: Date.now() };
+    }
+
+    function persistDraft() {
+      var snap = collectEditorSnapshot();
+      try {
+        localStorage.setItem('SIMADU_LAST_INVITE_DRAFT', JSON.stringify(snap));
+        if (snap.slug) {
+          var map = {};
+          try { map = JSON.parse(localStorage.getItem('SIMADU_INVITE_BY_SLUG') || '{}') || {}; } catch (e) {}
+          map[snap.slug] = snap;
+          localStorage.setItem('SIMADU_INVITE_BY_SLUG', JSON.stringify(map));
+        }
+      } catch (e) {}
+      if (typeof window.saveInviteData === 'function') {
+        try { window.saveInviteData(true); } catch (e) {}
+      }
+      return snap;
+    }
+
+    document.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('button, a') : null;
+      if (!btn) return;
+      var label = (btn.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      if (label === 'simpan' || label.indexOf('simpan ') === 0) {
+        persistDraft();
+      } else if (label === 'buka link') {
+        persistDraft();
+      }
+    }, true);
+  } catch (err) {}
+})();
+</script>
+
+</body>');
             else custom += ytBlock;
           }
           return custom;
