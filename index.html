@@ -1580,9 +1580,9 @@ window.applyThemeFromCatalogKeepData = function (themeCode) {
 
   try {
     var themes = (typeof DB !== 'undefined' && Array.isArray(DB.themes)) ? DB.themes : [];
+    var raw = String(themeCode).trim().toLowerCase();
     var tObj = themes.find(function (t) {
       if (!t) return false;
-      var raw = String(themeCode).trim().toLowerCase();
       return String(t.code || '').trim().toLowerCase() === raw ||
              String(t.id || '').trim().toLowerCase() === raw ||
              String(t.name || '').trim().toLowerCase() === raw;
@@ -1595,8 +1595,10 @@ window.applyThemeFromCatalogKeepData = function (themeCode) {
       item.slug = targetSlug;
       item.themeCode = finalCode;
       item.theme = finalCode;
+      if (tObj && tObj.cat) item.category = tObj.cat;
       if (!item.data || typeof item.data !== 'object') item.data = {};
       item.data.themeCode = finalCode;
+      item.data.theme = finalCode;
       if (tObj && typeof tObj.html === 'string' && tObj.html.trim().length > 0) {
         item.data.html = tObj.html;
       }
@@ -1604,9 +1606,10 @@ window.applyThemeFromCatalogKeepData = function (themeCode) {
     };
 
     if (typeof DB !== 'undefined' && Array.isArray(DB.invitations)) {
-      var idx = DB.invitations.findIndex(function (x) { return x && x.slug === targetSlug; });
-      if (idx !== -1) {
-        DB.invitations[idx] = applyToObj(DB.invitations[idx]);
+      for (var i = 0; i < DB.invitations.length; i++) {
+        if (DB.invitations[i] && DB.invitations[i].slug === targetSlug) {
+          DB.invitations[i] = applyToObj(DB.invitations[i]);
+        }
       }
     }
 
@@ -1625,6 +1628,8 @@ window.applyThemeFromCatalogKeepData = function (themeCode) {
     });
     if (tObj && typeof tObj.html === 'string' && tObj.html.trim().length > 0) {
       draftMap[targetSlug].html = tObj.html;
+    } else if (draftMap[targetSlug] && draftMap[targetSlug].html) {
+      delete draftMap[targetSlug].html;
     }
     localStorage.setItem('SIMADU_INVITE_DRAFT_BY_SLUG_V1', JSON.stringify(draftMap));
 
