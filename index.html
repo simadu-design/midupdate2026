@@ -1522,6 +1522,41 @@ function collectCurrentEditorSnapshot(slug) {
   return snap;
 }
 
+
+window.goToCatalogForThemeSwitch = function (slug) {
+  if (!slug) return;
+  try {
+    sessionStorage.setItem('SIMADU_PENDING_THEME_SLUG', String(slug));
+    localStorage.setItem('SIMADU_PENDING_THEME_SLUG', String(slug));
+  } catch (e) {}
+  if (typeof panel === 'function') {
+    panel('beranda');
+  }
+  var homeNav = document.querySelector('[data-nav="beranda"], [data-panel="beranda"], button[onclick*="beranda"]');
+  if (homeNav && typeof homeNav.click === 'function') {
+    try { homeNav.click(); } catch (e) {}
+  }
+  setTimeout(function () {
+    var catEl = document.querySelector('#catalogList, #catalogGrid, .catalog-grid, [data-catalog], #etalase, .etalase');
+    if (catEl && typeof catEl.scrollIntoView === 'function') {
+      catEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, 100);
+};
+
+if (!window._gantiTemaDelegationBound) {
+  window._gantiTemaDelegationBound = true;
+  document.addEventListener('click', function (ev) {
+    var gBtn = ev.target && ev.target.closest ? ev.target.closest('.btn-panel-ganti-tema') : null;
+    if (gBtn) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var targetSlug = gBtn.getAttribute('data-ganti-slug') || '';
+      window.goToCatalogForThemeSwitch(targetSlug);
+    }
+  }, true);
+}
+
 window.startCatalogThemeSwitch = function (slug) {
   if (!slug) return;
   try {
@@ -1694,7 +1729,7 @@ function renderMyInvites() {
       '</div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
         '<button type="button" class="btn sm btn-edit-invite" data-edit-slug="' + esc(slug) + '">Edit Data</button>' +
-        '<div style="width:100%;margin-top:4px;padding:10px;border-radius:10px;background:#f8fafc;border:1px dashed #94a3b8;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +'<div><b style="font-size:12px;color:#0f172a;">Panel Ganti Tema</b><br><small style="color:#475569;">Pilih tema di Katalog • Data &amp; Link tetap sama</small></div>' +'<button type="button" class="btn sm" onclick="window.startCatalogThemeSwitch(' + jsSlug + ')">Ganti Tema</button>' +'</div>' +'</div>' +
+        '<div style="width:100%;margin-top:4px;padding:10px;border-radius:10px;background:#f8fafc;border:1px dashed #94a3b8;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +'<div><b style="font-size:12px;color:#0f172a;">Panel Ganti Tema</b><br><small style="color:#475569;">Pilih tema di Katalog • Data &amp; Link tetap sama</small></div>' +'<button type="button" class="btn sm btn-panel-ganti-tema" data-ganti-slug="' + esc(slug) + '">Ganti Tema</button>' +'</div>' +'</div>' +
     '</div>';
   }).join('');
   if (!box.dataset.editBound) {
