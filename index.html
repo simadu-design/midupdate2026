@@ -1712,49 +1712,37 @@ window.showSwapOnlyForActiveWarning = function () {
 
 window.resolveThemeCodeFromElement = function (el) {
   if (!el) return '';
-  var direct = el.getAttribute('data-swap-code') || el.getAttribute('data-theme-code') || el.getAttribute('data-code') || el.getAttribute('data-theme') || el.getAttribute('data-id') || '';
+  var direct = el.getAttribute('data-swap-code') || el.getAttribute('data-theme-code') || el.getAttribute('data-code') || '';
   if (direct) return direct;
 
-  var themes = (typeof DB !== 'undefined' && Array.isArray(DB.themes)) ? DB.themes : [];
-  var card = el.closest('[data-theme-code], [data-code], [data-theme], [data-id], .catalog-card, .theme-card, .card, article, .item, .box');
-
+  var card = el.closest ? el.closest('article.card, .card, [data-code]') : null;
   if (card) {
-    var cCode = card.getAttribute('data-theme-code') || card.getAttribute('data-code') || card.getAttribute('data-theme') || card.getAttribute('data-id') || '';
-    if (cCode) return cCode;
-
-    if (card.parentElement && themes.length > 0) {
-      var siblings = Array.prototype.slice.call(card.parentElement.children || []).filter(function (ch) {
-        return ch.querySelector && (ch.querySelector('.btn-swap-fit') || /gunakan/i.test(ch.textContent || ''));
-      });
-      var pos = siblings.indexOf(card);
-      if (pos !== -1 && themes[pos]) {
-        return themes[pos].code || themes[pos].id || themes[pos].slug || '';
-      }
+    var stage = card.querySelector ? card.querySelector('.cover-stage[data-code]') : null;
+    if (stage && stage.getAttribute('data-code')) {
+      return stage.getAttribute('data-code').trim();
     }
-
-    if (themes.length > 0) {
-      var txt = (card.textContent || '').toLowerCase();
-      var exactCode = themes.find(function (t) {
-        var c = String((t && t.code) || '').trim().toLowerCase();
-        return c && txt.indexOf(c) !== -1;
-      });
-      if (exactCode) return exactCode.code || exactCode.id || '';
-
-      var exactName = themes.find(function (t) {
-        var n = String((t && (t.name || t.title)) || '').trim().toLowerCase();
-        return n && txt.indexOf(n) !== -1;
-      });
-      if (exactName) return exactName.code || exactName.id || '';
+    var useBtn = card.querySelector ? card.querySelector('button[onclick*="useTheme"]') : null;
+    if (useBtn) {
+      var oc = useBtn.getAttribute('onclick') || '';
+      var m = oc.match(/useTheme\(['"]([^'"]+)['"]\)/);
+      if (m && m[1]) return m[1].trim();
     }
+  }
+
+  var prev = el.previousElementSibling;
+  if (prev) {
+    var oc2 = prev.getAttribute('onclick') || '';
+    var m2 = oc2.match(/useTheme\(['"]([^'"]+)['"]\)/);
+    if (m2 && m2[1]) return m2[1].trim();
   }
   return '';
 };
 
 window.injectSwapButtonsFitCard = function () {
   try {
-    var btns = Array.prototype.slice.call(document.querySelectorAll('button, a'));
+    var btns = Array.prototype.slice.call(document.querySelectorAll('article.card .card-actions button, button'));
     btns.forEach(function (btn) {
-      if (btn.closest('#bottomNav, header, nav, #myInvitesBox, #publicInvitationOverlay')) return;
+      if (btn.closest('#bottomNav, header, nav, #myInvitesBox, #publicInvitationOverlay, #previewModal')) return;
       if (btn.classList && btn.classList.contains('btn-swap-fit')) return;
       var next = btn.nextElementSibling;
       if (next && next.classList && next.classList.contains('btn-swap-fit')) return;
