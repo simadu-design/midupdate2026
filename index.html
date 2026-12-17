@@ -1940,10 +1940,12 @@ window.copyPublicUrl = function () {
 
 
 
+
+
 <script id="simadu-undanganku-addon">
 (function () {
-  if (window.__SIMADU_UNDANGANKU_V2__) return;
-  window.__SIMADU_UNDANGANKU_V2__ = true;
+  if (window.__SIMADU_UNDANGANKU_V3__) return;
+  window.__SIMADU_UNDANGANKU_V3__ = true;
 
   window.normalizeInviteSlug = function (rawSlug) {
     var s = String(rawSlug || '').trim();
@@ -2185,9 +2187,9 @@ window.copyPublicUrl = function () {
     });
 
     if (mergedList.length === 0) {
-      box.innerHTML = '<div class="panel-box" style="text-align:center;padding:22px;border:1px dashed #cbd5e1;border-radius:12px;background:#f8fafc;">' +
+      box.innerHTML = '<div class="panel-box" style="text-align:center;padding:18px;border:1px dashed #cbd5e1;border-radius:12px;background:#f8fafc;">' +
         '<div style="font-weight:700;font-size:15px;margin-bottom:6px;">Belum Ada Link Undangan Aktif</div>' +
-        '<div style="font-size:13px;color:#64748b;margin-bottom:14px;">Pilih tema di Katalog atau buat undangan baru untuk mendapatkan link aktif Anda.</div>' +
+        '<div style="font-size:13px;color:#64748b;margin-bottom:12px;">Pilih tema di Katalog atau buat undangan baru untuk mendapatkan link aktif Anda.</div>' +
         '<button type="button" class="btn gold" onclick="if(typeof window.panel===\'function\')window.panel(\'home\');else if(typeof panel===\'function\')panel(\'home\');">Lihat Katalog Tema</button>' +
         '</div>';
       return;
@@ -2234,7 +2236,7 @@ window.copyPublicUrl = function () {
       var previewSrcDoc = '';
       try {
         if (typeof buildHtml === 'function') {
-          previewSrcDoc = buildHtml(mergedData, { coverOnly: false, catalogPreview: false });
+          previewSrcDoc = buildHtml(mergedData, { coverOnly: true, catalogPreview: true });
         }
       } catch (_e) {
         previewSrcDoc = '';
@@ -2242,28 +2244,29 @@ window.copyPublicUrl = function () {
 
       var argLiteral = JSON.stringify(slug).replace(/"/g, '&quot;');
 
-      return '<article class="card" style="border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;background:#fff;margin-bottom:16px;box-shadow:0 2px 10px rgba(15,23,42,.04);">' +
-        '<div class="cover-stage" data-code="' + escHtml(mergedData.themeCode) + '" style="position:relative;width:100%;height:240px;overflow:hidden;background:#0f172a;">' +
-          '<div class="cover-scaler" style="width:390px;height:690px;transform:scale(0.35);transform-origin:top left;pointer-events:none;">' +
-            '<iframe srcdoc="' + escHtml(previewSrcDoc) + '" style="width:390px;height:690px;border:0;background:#fff;" loading="lazy"></iframe>' +
+      // Bingkai cover ringkas setinggi 196px agar proporsional seperti cover katalog
+      return '<article class="card" style="border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#fff;margin-bottom:14px;box-shadow:0 2px 8px rgba(15,23,42,.04);">' +
+        '<div class="cover-stage" data-code="' + escHtml(mergedData.themeCode) + '" style="position:relative;width:100%;height:196px;overflow:hidden;background:#0f172a;">' +
+          '<div class="cover-scaler" style="width:390px;height:560px;transform:scale(0.35);transform-origin:top left;pointer-events:none;">' +
+            '<iframe srcdoc="' + escHtml(previewSrcDoc) + '" style="width:390px;height:560px;border:0;background:#fff;display:block;" loading="lazy"></iframe>' +
           '</div>' +
         '</div>' +
-        '<div class="card-body" style="padding:14px;">' +
-          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
-            '<h3 class="card-title" style="margin:0;font-size:16px;font-weight:700;">' + escHtml(titleText) + '</h3>' +
-            '<span style="font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:' + (dur.expired ? '#fee2e2;color:#991b1b;' : '#dcfce7;color:#166534;') + '">' + escHtml(dur.badge) + '</span>' +
+        '<div class="card-body" style="padding:12px;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:5px;">' +
+            '<h3 class="card-title" style="margin:0;font-size:15px;font-weight:700;">' + escHtml(titleText) + '</h3>' +
+            '<span style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:' + (dur.expired ? '#fee2e2;color:#991b1b;' : '#dcfce7;color:#166534;') + '">' + escHtml(dur.badge) + '</span>' +
           '</div>' +
-          '<div style="font-size:12px;color:#475569;margin-bottom:4px;">Tema: <b>' + escHtml(themeLabel) + '</b> • ' + escHtml(catLabel) + '</div>' +
-          '<div style="font-size:12px;color:#334155;margin-bottom:4px;word-break:break-all;">Link Aktif: <a href="' + escHtml(fullLink) + '" target="_blank" rel="noopener" style="color:#0284c7;font-weight:600;text-decoration:none;">' + escHtml(queryLink) + '</a></div>' +
-          '<div style="font-size:12px;color:#64748b;margin-bottom:12px;">Waktu &amp; Durasi: <b>' + escHtml(dur.detail) + '</b></div>' +
-          '<div style="padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
+          '<div style="font-size:12px;color:#475569;margin-bottom:3px;">Tema: <b>' + escHtml(themeLabel) + '</b> • ' + escHtml(catLabel) + '</div>' +
+          '<div style="font-size:12px;color:#334155;margin-bottom:3px;word-break:break-all;">Link Aktif: <a href="' + escHtml(fullLink) + '" target="_blank" rel="noopener" style="color:#0284c7;font-weight:600;text-decoration:none;">' + escHtml(queryLink) + '</a></div>' +
+          '<div style="font-size:12px;color:#64748b;margin-bottom:10px;">Waktu &amp; Durasi: <b>' + escHtml(dur.detail) + '</b></div>' +
+          '<div style="padding:9px 11px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
             '<div>' +
               '<div style="font-size:12px;font-weight:700;color:#0f172a;">Panel Edit Data</div>' +
-              '<div style="font-size:11px;color:#64748b;">Ubah teks, jadwal, lokasi, galeri, atau musik undangan</div>' +
+              '<div style="font-size:11px;color:#64748b;">Ubah teks, jadwal, lokasi, galeri, atau musik</div>' +
             '</div>' +
-            '<div style="display:flex;gap:8px;align-items:center;">' +
-              '<button type="button" class="btn gold" onclick="window.openInviteInEditor(' + argLiteral + ')">Edit Data</button>' +
-              '<a class="btn" href="' + escHtml(fullLink) + '" target="_blank" rel="noopener">Buka Link</a>' +
+            '<div style="display:flex;gap:6px;align-items:center;">' +
+              '<button type="button" class="btn gold sm" onclick="window.openInviteInEditor(' + argLiteral + ')">Edit Data</button>' +
+              '<a class="btn sm" href="' + escHtml(fullLink) + '" target="_blank" rel="noopener">Buka Link</a>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -2275,9 +2278,10 @@ window.copyPublicUrl = function () {
       stages.forEach(function (st) {
         var sc = st.querySelector('.cover-scaler');
         if (sc && st.clientWidth > 0) {
+          var targetH = Math.min(205, Math.max(165, Math.round(st.clientWidth * 0.56)));
           var ratio = st.clientWidth / 390;
           sc.style.transform = 'scale(' + ratio + ')';
-          st.style.height = Math.round(690 * ratio) + 'px';
+          st.style.height = targetH + 'px';
         }
       });
     } catch (_e) {}
@@ -2286,7 +2290,6 @@ window.copyPublicUrl = function () {
   window.renderMyInvites = simaduRenderMyInvitesImpl;
   try { renderMyInvites = simaduRenderMyInvitesImpl; } catch (_e) {}
 
-  // Hook klik navigasi UndanganKu agar selalu memanggil implementasi baru
   document.addEventListener('click', function (ev) {
     var btn = ev.target && ev.target.closest ? ev.target.closest('[data-nav="undanganku"], [onclick*="undanganku"]') : null;
     if (btn) {
