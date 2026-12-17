@@ -1,6 +1,84 @@
 <!doctype html>
 <html lang="id">
 <head>
+<script id="simadu-preboot-guard">
+(function () {
+  if (window.__SIMADU_PREBOOT_V4__) return;
+  window.__SIMADU_PREBOOT_V4__ = true;
+
+  var STORAGE_KEY = 'SIMADU_ACTIVE_PANEL_V1';
+  var VALID = { home: 1, editor: 1, undanganku: 1, profil: 1, admin: 1 };
+
+  function cleanId(raw) {
+    var v = String(raw || '').replace(/^#/, '').trim().toLowerCase();
+    if (!v) return '';
+    if (v === 'beranda') return 'home';
+    if (v === 'myinvites' || v === 'undangan-ku') return 'undanganku';
+    if (v === 'profile') return 'profil';
+    return VALID[v] ? v : '';
+  }
+
+  function readSaved() {
+    try {
+      var h = cleanId(window.location.hash);
+      if (h) return h;
+    } catch (_e) {}
+    try {
+      var s = cleanId(localStorage.getItem(STORAGE_KEY));
+      if (s) return s;
+    } catch (_e) {}
+    return 'home';
+  }
+
+  function savePanel(id) {
+    var c = cleanId(id);
+    if (!c) return '';
+    try { localStorage.setItem(STORAGE_KEY, c); } catch (_e) {}
+    try {
+      if (window.history && typeof window.history.replaceState === 'function') {
+        var nh = '#' + c;
+        if (window.location.hash !== nh) {
+          window.history.replaceState(null, '', window.location.pathname + window.location.search + nh);
+        }
+      }
+    } catch (_e) {}
+    return c;
+  }
+
+  var isPublicInvite = false;
+  try { isPublicInvite = !!(new URLSearchParams(window.location.search || '').get('u')); } catch (_e) {}
+
+  var bootTarget = isPublicInvite ? 'home' : readSaved();
+  var bootGuardActive = (!isPublicInvite && bootTarget !== 'home');
+
+  window.__SIMADU_PANEL_STATE__ = {
+    cleanId: cleanId,
+    readSaved: readSaved,
+    savePanel: savePanel,
+    isPublicInvite: isPublicInvite,
+    getBootTarget: function () { return bootTarget; },
+    setBootTarget: function (v) { var c = cleanId(v); if (c) bootTarget = c; },
+    isGuardActive: function () { return bootGuardActive; },
+    releaseGuard: function () {
+      bootGuardActive = false;
+      try {
+        var st = document.getElementById('simadu-preboot-css');
+        if (st && st.parentNode) st.parentNode.removeChild(st);
+      } catch (_e) {}
+    }
+  };
+
+  if (bootGuardActive) {
+    var st = document.createElement('style');
+    st.id = 'simadu-preboot-css';
+    st.textContent = '#home.panel { display: none !important; }';
+    (document.head || document.documentElement).appendChild(st);
+    setTimeout(function () {
+      window.__SIMADU_PANEL_STATE__.releaseGuard();
+    }, 1200);
+  }
+})();
+</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
   <meta name="theme-color" content="#0284C7">
@@ -2390,168 +2468,122 @@ window.copyPublicUrl = function () {
 
 
 
+
+
 <script id="simadu-persist-panel-addon">
 (function () {
-  if (window.__SIMADU_PERSIST_PANEL_V3__) return;
-  window.__SIMADU_PERSIST_PANEL_V3__ = true;
+  if (window.__SIMADU_PERSIST_PANEL_V4__) return;
+  window.__SIMADU_PERSIST_PANEL_V4__ = true;
 
-  var STORAGE_KEY = 'SIMADU_ACTIVE_PANEL_V1';
-  var VALID_PANELS = { home: 1, editor: 1, undanganku: 1, profil: 1, admin: 1 };
+  var state = window.__SIMADU_PANEL_STATE__;
+  if (!state) return;
 
-  function cleanPanelId(raw) {
-    var v = String(raw || '').replace(/^#/, '').trim().toLowerCase();
-    if (!v) return '';
-    if (v === 'beranda') return 'home';
-    if (v === 'myinvites' || v === 'undangan-ku') return 'undanganku';
-    if (v === 'profile') return 'profil';
-    return VALID_PANELS[v] ? v : '';
-  }
+  var renderedOnce = {};
 
-  function readSavedPanel() {
-    try {
-      var h = cleanPanelId(window.location.hash);
-      if (h) return h;
-    } catch (_e) {}
-    try {
-      var s = cleanPanelId(localStorage.getItem(STORAGE_KEY));
-      if (s) return s;
-    } catch (_e) {}
-    return 'home';
-  }
-
-  function saveActivePanel(id) {
-    var clean = cleanPanelId(id);
-    if (!clean) return '';
-    try {
-      localStorage.setItem(STORAGE_KEY, clean);
-    } catch (_e) {}
-    try {
-      if (window.history && typeof window.history.replaceState === 'function') {
-        var nextHash = '#' + clean;
-        if (window.location.hash !== nextHash) {
-          window.history.replaceState(null, '', window.location.pathname + window.location.search + nextHash);
-        }
-      }
-    } catch (_e) {}
-    return clean;
-  }
-
-  var isPublicInvite = false;
-  try {
-    isPublicInvite = !!(new URLSearchParams(window.location.search || '').get('u'));
-  } catch (_e) {}
-
-  var targetBootPanel = isPublicInvite ? 'home' : readSavedPanel();
-  var blinkGuardStyle = null;
-
-  function releaseBlinkGuard() {
-    try {
-      if (blinkGuardStyle && blinkGuardStyle.parentNode) {
-        blinkGuardStyle.parentNode.removeChild(blinkGuardStyle);
-      }
-      document.documentElement.classList.remove('simadu-boot-hiding');
-    } catch (_e) {}
-  }
-
-  if (!isPublicInvite && targetBootPanel !== 'home') {
-    blinkGuardStyle = document.createElement('style');
-    blinkGuardStyle.id = 'simadu-blink-guard-css';
-    blinkGuardStyle.textContent =
-      'html.simadu-boot-hiding .panel { opacity: 0 !important; transition: none !important; }';
-    document.head.appendChild(blinkGuardStyle);
-    document.documentElement.classList.add('simadu-boot-hiding');
-    setTimeout(releaseBlinkGuard, 350);
-  }
-
-  function applyTargetPanelNow(targetId) {
-    var clean = cleanPanelId(targetId) || 'home';
-    document.querySelectorAll('.panel').forEach(function (el) {
+  function activateOnlyPanel(targetId, forceRender) {
+    var clean = state.cleanId(targetId) || 'home';
+    var panels = document.querySelectorAll('.panel');
+    panels.forEach(function (el) {
       el.classList.toggle('active', el.id === clean);
     });
+
     document.querySelectorAll('#bottomNav button, [data-nav]').forEach(function (btn) {
-      var dn = cleanPanelId(btn.getAttribute('data-nav') || '');
+      var dn = state.cleanId(btn.getAttribute('data-nav') || '');
       if (dn) btn.classList.toggle('active', dn === clean);
     });
-    try {
-      if (clean === 'home' && typeof window.drawCatalog === 'function') {
-        window.drawCatalog();
-      } else if (clean === 'editor' && typeof window.loadEditorForm === 'function') {
-        window.loadEditorForm();
-      } else if (clean === 'undanganku' && typeof window.renderMyInvites === 'function') {
-        window.renderMyInvites();
-      } else if (clean === 'profil' && typeof window.renderProfile === 'function') {
-        window.renderProfile();
-      } else if (clean === 'admin' && typeof window.renderAdmin === 'function') {
-        window.renderAdmin();
-      }
-    } catch (_e) {}
+
+    if (forceRender || !renderedOnce[clean]) {
+      renderedOnce[clean] = true;
+      try {
+        if (clean === 'home' && typeof window.drawCatalog === 'function') {
+          window.drawCatalog();
+        } else if (clean === 'editor' && typeof window.loadEditorForm === 'function') {
+          window.loadEditorForm();
+        } else if (clean === 'undanganku' && typeof window.renderMyInvites === 'function') {
+          window.renderMyInvites();
+        } else if (clean === 'profil' && typeof window.renderProfile === 'function') {
+          window.renderProfile();
+        } else if (clean === 'admin' && typeof window.renderAdmin === 'function') {
+          window.renderAdmin();
+        }
+      } catch (_e) {}
+    }
   }
 
-  var bootPhase = true;
-  setTimeout(function () { bootPhase = false; }, 600);
-
-  function wrapPanelFn() {
-    var orig = (typeof window.panel === 'function' && !window.panel.__simaduV3)
+  function installWrapper() {
+    var baseFn = (typeof window.panel === 'function' && !window.panel.__simaduV4)
       ? window.panel
-      : ((typeof panel === 'function' && !panel.__simaduV3) ? panel : null);
-    if (!orig) return;
+      : ((typeof panel === 'function' && !panel.__simaduV4) ? panel : null);
+    if (!baseFn) return;
 
     var wrapped = function (id, opts) {
-      var req = cleanPanelId(id) || 'home';
-      var chosen = (bootPhase && (!opts || !opts.user) && req === 'home' && targetBootPanel !== 'home')
-        ? targetBootPanel
-        : req;
+      var req = state.cleanId(id) || 'home';
+      var bootTarget = state.getBootTarget();
 
-      if (!(opts && opts.noSave)) {
-        saveActivePanel(chosen);
-        targetBootPanel = chosen;
+      if (state.isGuardActive() && (!opts || !opts.user) && req === 'home' && bootTarget !== 'home') {
+        activateOnlyPanel(bootTarget, false);
+        state.releaseGuard();
+        return;
       }
 
-      var r = orig.call(this, chosen);
-      applyTargetPanelNow(chosen);
-      releaseBlinkGuard();
-      return r;
+      if (!(opts && opts.noSave)) {
+        state.savePanel(req);
+        state.setBootTarget(req);
+      }
+
+      var out = baseFn.call(this, req);
+      activateOnlyPanel(req, true);
+      state.releaseGuard();
+      return out;
     };
-    wrapped.__simaduV3 = true;
+
+    wrapped.__simaduV4 = true;
     window.panel = wrapped;
     try { panel = wrapped; } catch (_e) {}
   }
 
-  wrapPanelFn();
+  installWrapper();
 
   document.addEventListener('click', function (ev) {
     var navEl = ev.target && ev.target.closest ? ev.target.closest('[data-nav], [onclick*="panel("]') : null;
     if (!navEl) return;
-    bootPhase = false;
-    var dn = cleanPanelId(navEl.getAttribute('data-nav'));
+    state.releaseGuard();
+    var dn = state.cleanId(navEl.getAttribute('data-nav'));
     if (dn) {
-      saveActivePanel(dn);
-      targetBootPanel = dn;
+      state.savePanel(dn);
+      state.setBootTarget(dn);
+      renderedOnce[dn] = false;
       return;
     }
     var m = String(navEl.getAttribute('onclick') || '').match(/panel\(\s*['"]([^'"]+)['"]\s*\)/i);
     if (m && m[1]) {
-      var pId = cleanPanelId(m[1]);
-      if (pId) {
-        saveActivePanel(pId);
-        targetBootPanel = pId;
+      var pid = state.cleanId(m[1]);
+      if (pid) {
+        state.savePanel(pid);
+        state.setBootTarget(pid);
+        renderedOnce[pid] = false;
       }
     }
   }, true);
 
-  function runInitialRestore() {
-    wrapPanelFn();
-    if (!isPublicInvite && targetBootPanel !== 'home') {
-      applyTargetPanelNow(targetBootPanel);
+  function syncOnBoot() {
+    installWrapper();
+    if (!state.isPublicInvite) {
+      var target = state.getBootTarget();
+      if (target && target !== 'home') {
+        activateOnlyPanel(target, true);
+      }
     }
-    releaseBlinkGuard();
+    state.releaseGuard();
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', runInitialRestore, { once: true });
+    document.addEventListener('DOMContentLoaded', syncOnBoot, { once: true });
   } else {
-    runInitialRestore();
+    syncOnBoot();
   }
-  window.addEventListener('load', releaseBlinkGuard, { once: true });
+  window.addEventListener('load', function () {
+    syncOnBoot();
+  }, { once: true });
 })();
 </script>
