@@ -1529,13 +1529,13 @@ window.goToCatalogForThemeSwitch = function (slug) {
     sessionStorage.setItem('SIMADU_PENDING_THEME_SLUG', String(slug));
     localStorage.setItem('SIMADU_PENDING_THEME_SLUG', String(slug));
   } catch (e) {}
-  if (typeof panel === 'function') {
-    panel('beranda');
+  if (typeof window.panel === 'function') {
+    window.panel('home');
   }
   setTimeout(function () {
     try { if (typeof drawCatalog === 'function') drawCatalog(); } catch (e) {}
     window.scrollTo({ top: 0, behavior: 'instant' });
-  }, 60);
+  }, 50);
 };
 
 if (!window._gantiTemaDelegationBound) {
