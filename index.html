@@ -918,7 +918,8 @@
 
       function buildHtml(data, opts) {
         opts = opts || {};
-        const guest = esc(opts.guestName || 'Tamu Kehormatan');
+        const rawGuest = String(opts.guestName || 'Tamu Kehormatan').trim() || 'Tamu Kehormatan';
+  const guest = esc(rawGuest);
         if (data.html && data.html.trim().length > 20) {
           const ytUrl = String(data.youtube || '').trim();
           const ytEmbed = getYtEmbed(ytUrl);
