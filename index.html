@@ -1157,7 +1157,7 @@ function saveDB(opts) {
           const t = DB.themes.find(x => x.code === st.getAttribute('data-code'));
           const fr = st.querySelector('iframe');
           if (t && fr) fr.srcdoc = buildHtml(t, { coverOnly: false, catalogPreview: true });
-
+        if (typeof window.injectSwapButtonsFitCard === 'function') { setTimeout(window.injectSwapButtonsFitCard, 30); }
           const sc = st.querySelector('.cover-scaler');
           if (sc && st.clientWidth) sc.style.transform = 'scale(' + (st.clientWidth / 390) + ')';
         });
@@ -1523,6 +1523,22 @@ function collectCurrentEditorSnapshot(slug) {
   return snap;
 }
 
+
+window.goToCatalogForThemeSwitch = function (slug) {
+  if (!slug) return;
+  try {
+    sessionStorage.setItem('SIMADU_PENDING_THEME_SLUG', String(slug));
+    localStorage.setItem('SIMADU_PENDING_THEME_SLUG', String(slug));
+  } catch (e) {}
+  if (typeof window.panel === 'function') {
+    window.panel('home');
+  }
+  setTimeout(function () {
+    try { if (typeof drawCatalog === 'function') drawCatalog(); } catch (e) {}
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, 50);
+};
+
 if (!window._gantiTemaDelegationBound) {
   window._gantiTemaDelegationBound = true;
   document.addEventListener('click', function (ev) {
@@ -1531,6 +1547,7 @@ if (!window._gantiTemaDelegationBound) {
       ev.preventDefault();
       ev.stopPropagation();
       var targetSlug = gBtn.getAttribute('data-ganti-slug') || '';
+      window.goToCatalogForThemeSwitch(targetSlug);
     }
   }, true);
 }
@@ -1538,6 +1555,8 @@ if (!window._gantiTemaDelegationBound) {
 window.startCatalogThemeSwitch = function (slug) {
   if (!slug) return;
   try {
+    sessionStorage.setItem('SIMADU_PENDING_THEME_SLUG', String(slug));
+    localStorage.setItem('SIMADU_PENDING_THEME_SLUG', String(slug));
   } catch (e) {}
   if (typeof panel === 'function') panel('beranda');
   setTimeout(function () {
@@ -1548,11 +1567,236 @@ window.startCatalogThemeSwitch = function (slug) {
   }, 80);
 };
 
-if (!code) return;
+window.applyThemeFromCatalogKeepData = function (themeCode) {
+  var targetSlug = '';
+  try {
+    targetSlug = (sessionStorage.getItem('SIMADU_PENDING_THEME_SLUG') || localStorage.getItem('SIMADU_PENDING_THEME_SLUG') || '').trim();
+  } catch (e) {}
+  if (!targetSlug && typeof window.hasActiveInviteForSwap === 'function') {
+    var chk = window.hasActiveInviteForSwap();
+    if (chk && chk.ok && chk.slug) targetSlug = chk.slug;
+  }
+  if (!targetSlug || !themeCode) return false;
+
+  try {
+    var themes = (typeof DB !== 'undefined' && Array.isArray(DB.themes)) ? DB.themes : [];
+    var raw = String(themeCode).trim().toLowerCase();
+    var tObj = themes.find(function (t) {
+      if (!t) return false;
+      var cands = [t.code, t.id, t.slug, t.name, t.title].filter(Boolean).map(function (x) {
+        return String(x).trim().toLowerCase();
+      });
+      return cands.indexOf(raw) !== -1;
+    }) || null;
+
+    var finalCode = tObj ? (tObj.code || tObj.id || tObj.slug || themeCode) : themeCode;
+    var nextHtml = (tObj && typeof tObj.html === 'string' && tObj.html.trim().length > 0) ? tObj.html : '';
+
+    var applyToObj = function (item) {
+      if (!item || typeof item !== 'object') return item;
+      item.slug = targetSlug;
+      item.themeCode = finalCode;
+      item.theme = finalCode;
+      if (tObj && tObj.cat) item.category = tObj.cat;
+      if (!item.data || typeof item.data !== 'object') item.data = {};
+      item.data.themeCode = finalCode;
+      item.data.theme = finalCode;
+      if (nextHtml) {
+        item.data.html = nextHtml;
+      } else if (item.data.html) {
+        delete item.data.html;
+      }
+      if (item.html && !nextHtml) {
+        delete item.html;
+      }
+      return item;
+    };
+
+    if (typeof DB !== 'undefined' && Array.isArray(DB.invitations)) {
+      for (var i = 0; i < DB.invitations.length; i++) {
+        if (DB.invitations[i] && DB.invitations[i].slug === targetSlug) {
+          DB.invitations[i] = applyToObj(DB.invitations[i]);
+        }
+      }
+    }
+
+    var rawMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_BY_SLUG_V1') || '{}') || {};
+    var base = rawMap[targetSlug] || ((typeof DB !== 'undefined' && Array.isArray(DB.invitations))
+      ? DB.invitations.find(function (x) { return x && x.slug === targetSlug; })
+      : null) || { slug: targetSlug, title: 'Undangan Aktif' };
+    rawMap[targetSlug] = applyToObj(Object.assign({}, base, { slug: targetSlug }));
+    localStorage.setItem('SIMADU_INVITE_BY_SLUG_V1', JSON.stringify(rawMap));
+
+    var draftMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_DRAFT_BY_SLUG_V1') || '{}') || {};
+    var nextDraft = Object.assign({}, draftMap[targetSlug] || {}, {
+      slug: targetSlug,
+      themeCode: finalCode,
+      theme: finalCode
+    });
+    if (nextHtml) {
+      nextDraft.html = nextHtml;
+    } else if (nextDraft.html) {
+      delete nextDraft.html;
+    }
+    draftMap[targetSlug] = nextDraft;
+    localStorage.setItem('SIMADU_INVITE_DRAFT_BY_SLUG_V1', JSON.stringify(draftMap));
 
     try {
+      sessionStorage.removeItem('SIMADU_PENDING_THEME_SLUG');
+      localStorage.removeItem('SIMADU_PENDING_THEME_SLUG');
     } catch (e) {}
 
+    if (typeof saveDB === 'function') {
+      try { saveDB(); } catch (e) {}
+    }
+    return true;
+  } catch (e) {
+    return false;
+  }
+};
+
+window.hasActiveInviteForSwap = function () {
+  try {
+    var pending = (sessionStorage.getItem('SIMADU_PENDING_THEME_SLUG') || localStorage.getItem('SIMADU_PENDING_THEME_SLUG') || '').trim();
+    if (pending) return { ok: true, slug: pending };
+    var list = (typeof DB !== 'undefined' && Array.isArray(DB.invitations)) ? DB.invitations : [];
+    var rawMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_BY_SLUG_V1') || '{}') || {};
+    if (list.length > 0 && list[0] && list[0].slug) {
+      return { ok: true, slug: String(list[0].slug) };
+    }
+    var keys = Object.keys(rawMap);
+    if (keys.length > 0) {
+      return { ok: true, slug: String(keys[0]) };
+    }
+  } catch (e) {}
+  return { ok: false, slug: '' };
+};
+
+window.showSwapOnlyForActiveWarning = function () {
+  var msg = 'Hanya user yang punya link aktif yang ingin merubah tema.';
+  try { alert(msg); } catch (e) {}
+  try {
+    var oldB = document.getElementById('swapWarningToast');
+    if (oldB) oldB.remove();
+    var b = document.createElement('div');
+    b.id = 'swapWarningToast';
+    b.textContent = msg;
+    b.style.cssText = 'position:fixed;bottom:76px;left:50%;transform:translateX(-50%);background:#7f1d1d;color:#fff;padding:10px 14px;border-radius:10px;font-size:12px;font-weight:600;z-index:99999;max-width:92vw;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3);';
+    document.body.appendChild(b);
+    setTimeout(function () { if (b && b.remove) b.remove(); }, 3000);
+  } catch (e) {}
+};
+
+window.resolveThemeCodeFromElement = function (el) {
+  if (!el) return '';
+  var direct = el.getAttribute('data-swap-code') || el.getAttribute('data-theme-code') || el.getAttribute('data-code') || '';
+  if (direct) return direct;
+
+  var card = el.closest ? el.closest('article.card, .card, [data-code]') : null;
+  if (card) {
+    var stage = card.querySelector ? card.querySelector('.cover-stage[data-code]') : null;
+    if (stage && stage.getAttribute('data-code')) {
+      return stage.getAttribute('data-code').trim();
+    }
+    var useBtn = card.querySelector ? card.querySelector('button[onclick*="useTheme"]') : null;
+    if (useBtn) {
+      var oc = useBtn.getAttribute('onclick') || '';
+      var m = oc.match(/useTheme\(['"]([^'"]+)['"]\)/);
+      if (m && m[1]) return m[1].trim();
+    }
+  }
+
+  var prev = el.previousElementSibling;
+  if (prev) {
+    var oc2 = prev.getAttribute('onclick') || '';
+    var m2 = oc2.match(/useTheme\(['"]([^'"]+)['"]\)/);
+    if (m2 && m2[1]) return m2[1].trim();
+  }
+  return '';
+};
+
+window.injectSwapButtonsFitCard = function () {
+  try {
+    var cards = Array.prototype.slice.call(document.querySelectorAll('#catalogGrid article.card, article.card'));
+    cards.forEach(function (card, idx) {
+      if (!card || card.closest('#myInvitesBox, #publicInvitationOverlay, #previewModal')) return;
+      var actions = card.querySelector('.card-actions');
+      if (!actions) return;
+      if (actions.querySelector('.btn-swap-fit')) return;
+
+      var code = '';
+      var stage = card.querySelector('.cover-stage[data-code]');
+      if (stage && stage.getAttribute('data-code')) {
+        code = stage.getAttribute('data-code').trim();
+      }
+      if (!code) {
+        var useBtn = actions.querySelector('button[onclick*="useTheme"]');
+        if (useBtn) {
+          var oc = useBtn.getAttribute('onclick') || '';
+          var m = oc.match(/useTheme\(['"]([^'"]+)['"]\)/);
+          if (m && m[1]) code = m[1].trim();
+        }
+      }
+      if (!code && typeof DB !== 'undefined' && Array.isArray(DB.themes) && DB.themes[idx]) {
+        code = DB.themes[idx].code || DB.themes[idx].id || '';
+      }
+
+      var swapBtn = document.createElement('button');
+      swapBtn.type = 'button';
+      swapBtn.className = 'btn sm btn-swap-fit';
+      swapBtn.textContent = 'Swap';
+      swapBtn.title = 'Swap Tema (data & 1 link tetap sama)';
+      swapBtn.style.cssText = 'padding:5px 7px;font-size:11px;line-height:1.1;margin-top:4px;width:100%;background:#0f766e;color:#fff;border:0;border-radius:6px;font-weight:600;';
+      if (code) swapBtn.setAttribute('data-swap-code', code);
+
+      var useBtnEl = actions.querySelector('button[onclick*="useTheme"]') || actions.lastElementChild;
+      if (useBtnEl && useBtnEl.parentNode === actions) {
+        useBtnEl.insertAdjacentElement('afterend', swapBtn);
+      } else {
+        actions.appendChild(swapBtn);
+      }
+    });
+  } catch (e) {}
+};
+
+if (!window._swapFitBound) {
+  window._swapFitBound = true;
+  document.addEventListener('click', function (ev) {
+    var sb = ev.target && ev.target.closest ? ev.target.closest('.btn-swap-fit') : null;
+    if (!sb) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();
+
+    var check = (typeof window.hasActiveInviteForSwap === 'function')
+      ? window.hasActiveInviteForSwap()
+      : { ok: false, slug: '' };
+
+    if (!check.ok || !check.slug) {
+      if (typeof window.showSwapOnlyForActiveWarning === 'function') {
+        window.showSwapOnlyForActiveWarning();
+      }
+      return;
+    }
+
+    var code = window.resolveThemeCodeFromElement(sb);
+    if (!code && typeof DB !== 'undefined' && Array.isArray(DB.themes)) {
+      var allCards = Array.prototype.slice.call(document.querySelectorAll('#catalogGrid article.card, article.card'));
+      var myCard = sb.closest('article.card');
+      var cIdx = myCard ? allCards.indexOf(myCard) : -1;
+      if (cIdx !== -1 && DB.themes[cIdx]) {
+        code = DB.themes[cIdx].code || DB.themes[cIdx].id || '';
+      }
+    }
+    if (!code) return;
+
+    try {
+      sessionStorage.setItem('SIMADU_PENDING_THEME_SLUG', check.slug);
+      localStorage.setItem('SIMADU_PENDING_THEME_SLUG', check.slug);
+    } catch (e) {}
+
+    var ok = (typeof window.applyThemeFromCatalogKeepData === 'function')
+      ? window.applyThemeFromCatalogKeepData(code)
       : false;
 
     if (ok) {
@@ -1574,9 +1818,11 @@ if (!code) return;
   }, true);
 
   var mo = new MutationObserver(function () {
+    window.injectSwapButtonsFitCard();
   });
   if (document.body) {
     mo.observe(document.body, { childList: true, subtree: true });
+    window.injectSwapButtonsFitCard();
   }
 }
 
