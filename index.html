@@ -3,8 +3,8 @@
 <head>
 <script id="simadu-preboot-guard">
 (function () {
-  if (window.__SIMADU_PREBOOT_V6__) return;
-  window.__SIMADU_PREBOOT_V6__ = true;
+  if (window.__SIMADU_PREBOOT_V7__) return;
+  window.__SIMADU_PREBOOT_V7__ = true;
 
   var STORAGE_KEY = 'SIMADU_ACTIVE_PANEL_V1';
   var VALID = { home: 1, editor: 1, undanganku: 1, profil: 1, admin: 1 };
@@ -48,34 +48,32 @@
   var isPublicInvite = false;
   try { isPublicInvite = !!(new URLSearchParams(window.location.search || '').get('u')); } catch (_e) {}
 
-  var bootTarget = isPublicInvite ? 'home' : readSaved();
-  var bootWindowEnd = (!isPublicInvite && bootTarget !== 'home') ? (Date.now() + 2500) : 0;
-
-  function resolveBootPanel(requested) {
-    var req = cleanId(requested) || 'home';
-    if (isPublicInvite) return req;
-    var saved = readSaved();
-    if (saved && saved !== 'home') {
-      bootTarget = saved;
-      if (req === 'home' && Date.now() < bootWindowEnd) {
-        return saved;
-      }
-    }
-    return req;
-  }
+  var initialTarget = isPublicInvite ? 'home' : readSaved();
+  window.__SIMADU_BOOT_TARGET__ = initialTarget;
+  window.__SIMADU_BOOT_LOCK_UNTIL__ = (!isPublicInvite && initialTarget !== 'home') ? (Date.now() + 3000) : 0;
 
   window.__SIMADU_PANEL_STATE__ = {
     cleanId: cleanId,
     readSaved: readSaved,
     savePanel: savePanel,
-    resolveBootPanel: resolveBootPanel,
     isPublicInvite: isPublicInvite,
-    getBootTarget: function () { return isPublicInvite ? 'home' : (readSaved() || bootTarget); },
-    setBootTarget: function (v) { var c = cleanId(v); if (c) bootTarget = c; },
-    endBootWindow: function () { bootWindowEnd = 0; }
+    getTarget: function () {
+      return isPublicInvite ? 'home' : (readSaved() || window.__SIMADU_BOOT_TARGET__ || 'home');
+    },
+    setTarget: function (v) {
+      var c = cleanId(v);
+      if (c) window.__SIMADU_BOOT_TARGET__ = c;
+    },
+    isBootLocked: function () {
+      return !isPublicInvite && window.__SIMADU_BOOT_LOCK_UNTIL__ > 0 && Date.now() < window.__SIMADU_BOOT_LOCK_UNTIL__;
+    },
+    releaseBootLock: function () {
+      window.__SIMADU_BOOT_LOCK_UNTIL__ = 0;
+    }
   };
 })();
 </script>
+
 
 
   <meta charset="utf-8">
@@ -2473,15 +2471,33 @@ window.copyPublicUrl = function () {
 
 
 
+
+
 <script id="simadu-persist-panel-addon">
 (function () {
-  if (window.__SIMADU_PERSIST_PANEL_V6__) return;
-  window.__SIMADU_PERSIST_PANEL_V6__ = true;
+  if (window.__SIMADU_PERSIST_PANEL_V7__) return;
+  window.__SIMADU_PERSIST_PANEL_V7__ = true;
 
   var state = window.__SIMADU_PANEL_STATE__;
   if (!state) return;
 
-  function applyPanelTarget(targetId, runRender) {
+  function renderPanelContent(clean) {
+    try {
+      if (clean === 'home' && typeof window.drawCatalog === 'function') {
+        window.drawCatalog();
+      } else if (clean === 'editor' && typeof window.loadEditorForm === 'function') {
+        window.loadEditorForm();
+      } else if (clean === 'undanganku' && typeof window.renderMyInvites === 'function') {
+        window.renderMyInvites();
+      } else if (clean === 'profil' && typeof window.renderProfile === 'function') {
+        window.renderProfile();
+      } else if (clean === 'admin' && typeof window.renderAdmin === 'function') {
+        window.renderAdmin();
+      }
+    } catch (_e) {}
+  }
+
+  function showOnlyPanel(targetId, shouldRender) {
     var clean = state.cleanId(targetId) || 'home';
     document.querySelectorAll('.panel').forEach(function (el) {
       el.classList.toggle('active', el.id === clean);
@@ -2490,58 +2506,49 @@ window.copyPublicUrl = function () {
       var dn = state.cleanId(btn.getAttribute('data-nav') || '');
       if (dn) btn.classList.toggle('active', dn === clean);
     });
-    if (runRender) {
-      try {
-        if (clean === 'home' && typeof window.drawCatalog === 'function') {
-          window.drawCatalog();
-        } else if (clean === 'editor' && typeof window.loadEditorForm === 'function') {
-          window.loadEditorForm();
-        } else if (clean === 'undanganku' && typeof window.renderMyInvites === 'function') {
-          window.renderMyInvites();
-        } else if (clean === 'profil' && typeof window.renderProfile === 'function') {
-          window.renderProfile();
-        } else if (clean === 'admin' && typeof window.renderAdmin === 'function') {
-          window.renderAdmin();
-        }
-      } catch (_e) {}
-    }
+    if (shouldRender) renderPanelContent(clean);
   }
 
-  function wrapPanel() {
-    var orig = (typeof window.panel === 'function' && !window.panel.__simaduV6)
+  function wrapPanelDirect() {
+    var orig = (typeof window.panel === 'function' && !window.panel.__simaduV7)
       ? window.panel
-      : ((typeof panel === 'function' && !panel.__simaduV6) ? panel : null);
+      : ((typeof panel === 'function' && !panel.__simaduV7) ? panel : null);
     if (!orig) return;
 
     var wrapped = function (id, opts) {
-      var rawReq = state.cleanId(id) || 'home';
-      var finalId = (!opts || !opts.direct) ? state.resolveBootPanel(rawReq) : rawReq;
+      var req = state.cleanId(id) || 'home';
+      var savedTarget = state.getTarget();
 
-      if (!(opts && opts.noSave)) {
-        state.savePanel(finalId);
-        state.setBootTarget(finalId);
+      if (req === 'home' && savedTarget !== 'home' && state.isBootLocked() && (!opts || !opts.manual)) {
+        showOnlyPanel(savedTarget, true);
+        return;
       }
 
-      var out = orig.call(this, finalId);
-      applyPanelTarget(finalId, true);
-      return out;
+      if (!(opts && opts.noSave)) {
+        state.savePanel(req);
+        state.setTarget(req);
+      }
+
+      var res = orig.call(this, req);
+      showOnlyPanel(req, true);
+      return res;
     };
 
-    wrapped.__simaduV6 = true;
+    wrapped.__simaduV7 = true;
     window.panel = wrapped;
     try { panel = wrapped; } catch (_e) {}
   }
 
-  wrapPanel();
+  wrapPanelDirect();
 
   document.addEventListener('click', function (ev) {
     var navEl = ev.target && ev.target.closest ? ev.target.closest('[data-nav], [onclick*="panel("]') : null;
     if (!navEl) return;
-    state.endBootWindow();
+    state.releaseBootLock();
     var dn = state.cleanId(navEl.getAttribute('data-nav'));
     if (dn) {
       state.savePanel(dn);
-      state.setBootTarget(dn);
+      state.setTarget(dn);
       return;
     }
     var m = String(navEl.getAttribute('onclick') || '').match(/panel\(\s*['"]([^'"]+)['"]\s*\)/i);
@@ -2549,30 +2556,30 @@ window.copyPublicUrl = function () {
       var pid = state.cleanId(m[1]);
       if (pid) {
         state.savePanel(pid);
-        state.setBootTarget(pid);
+        state.setTarget(pid);
       }
     }
   }, true);
 
-  function bootToSavedPanel() {
-    wrapPanel();
+  function goDirectTarget() {
+    wrapPanelDirect();
     if (state.isPublicInvite) return;
-    var target = state.getBootTarget();
+    var target = state.getTarget();
     if (target && target !== 'home') {
-      applyPanelTarget(target, true);
+      showOnlyPanel(target, true);
     }
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bootToSavedPanel, { once: true });
+    document.addEventListener('DOMContentLoaded', goDirectTarget, { once: true });
   } else {
-    bootToSavedPanel();
+    goDirectTarget();
   }
   window.addEventListener('load', function () {
-    bootToSavedPanel();
+    goDirectTarget();
     setTimeout(function () {
-      state.endBootWindow();
-    }, 300);
+      state.releaseBootLock();
+    }, 350);
   }, { once: true });
 })();
 </script>
