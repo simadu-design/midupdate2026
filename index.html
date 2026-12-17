@@ -1938,10 +1938,12 @@ window.copyPublicUrl = function () {
 </body>
 </html>
 
+
+
 <script id="simadu-undanganku-addon">
 (function () {
-  if (window.__SIMADU_UNDANGANKU_READY__) return;
-  window.__SIMADU_UNDANGANKU_READY__ = true;
+  if (window.__SIMADU_UNDANGANKU_V2__) return;
+  window.__SIMADU_UNDANGANKU_V2__ = true;
 
   window.normalizeInviteSlug = function (rawSlug) {
     var s = String(rawSlug || '').trim();
@@ -2108,9 +2110,10 @@ window.copyPublicUrl = function () {
     };
   };
 
-  window.renderMyInvites = function () {
+  function simaduRenderMyInvitesImpl() {
     var box = document.getElementById('myInvitesBox') ||
               document.getElementById('myInvitesList') ||
+              document.querySelector('#undanganku .panel-box') ||
               document.querySelector('[data-my-invites]');
     if (!box) return;
 
@@ -2185,7 +2188,7 @@ window.copyPublicUrl = function () {
       box.innerHTML = '<div class="panel-box" style="text-align:center;padding:22px;border:1px dashed #cbd5e1;border-radius:12px;background:#f8fafc;">' +
         '<div style="font-weight:700;font-size:15px;margin-bottom:6px;">Belum Ada Link Undangan Aktif</div>' +
         '<div style="font-size:13px;color:#64748b;margin-bottom:14px;">Pilih tema di Katalog atau buat undangan baru untuk mendapatkan link aktif Anda.</div>' +
-        '<button type="button" class="btn gold" onclick="if(typeof window.panel===\'function\')window.panel(\'beranda\');else if(typeof panel===\'function\')panel(\'beranda\');">Lihat Katalog Tema</button>' +
+        '<button type="button" class="btn gold" onclick="if(typeof window.panel===\'function\')window.panel(\'home\');else if(typeof panel===\'function\')panel(\'home\');">Lihat Katalog Tema</button>' +
         '</div>';
       return;
     }
@@ -2278,10 +2281,19 @@ window.copyPublicUrl = function () {
         }
       });
     } catch (_e) {}
-  };
-
-  if (typeof renderMyInvites === 'undefined') {
-    var renderMyInvites = window.renderMyInvites;
   }
+
+  window.renderMyInvites = simaduRenderMyInvitesImpl;
+  try { renderMyInvites = simaduRenderMyInvitesImpl; } catch (_e) {}
+
+  // Hook klik navigasi UndanganKu agar selalu memanggil implementasi baru
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('[data-nav="undanganku"], [onclick*="undanganku"]') : null;
+    if (btn) {
+      setTimeout(function () {
+        try { simaduRenderMyInvitesImpl(); } catch (_e) {}
+      }, 30);
+    }
+  }, true);
 })();
 </script>
