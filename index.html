@@ -1956,16 +1956,18 @@ window.copyPublicUrl = function () {
 
 
 
+
+
 <script id="simadu-undanganku-addon">
 (function () {
-  if (window.__SIMADU_UNDANGANKU_V10__) return;
-  window.__SIMADU_UNDANGANKU_V10__ = true;
+  if (window.__SIMADU_UNDANGANKU_V11__) return;
+  window.__SIMADU_UNDANGANKU_V11__ = true;
 
-  var oldSt = document.getElementById('simadu-undanganku-hybrid-cover-css');
+  var oldSt = document.getElementById('simadu-undanganku-exact-catalog-css');
   if (oldSt && oldSt.parentNode) oldSt.parentNode.removeChild(oldSt);
 
   var st = document.createElement('style');
-  st.id = 'simadu-undanganku-exact-catalog-css';
+  st.id = 'simadu-undanganku-cover-final-css';
   st.textContent = [
     '#myInvitesBox .simadu-inv-card { border:1px solid #e2e8f0; border-radius:12px; overflow:hidden; background:#fff; margin-bottom:14px; box-shadow:0 2px 8px rgba(15,23,42,.04); padding:12px; }',
     '#myInvitesBox .simadu-inv-top { display:flex; gap:12px; align-items:flex-start; }',
@@ -1977,7 +1979,8 @@ window.copyPublicUrl = function () {
     '#myInvitesBox .simadu-rich-border { position:absolute; inset:5px; border-radius:7px; pointer-events:none; animation:simaduShimmer 2.8s ease-in-out infinite; }',
     '#myInvitesBox .simadu-rich-orb { position:absolute; width:10px; height:10px; border-radius:50%; pointer-events:none; animation:simaduDrift 3.4s ease-in-out infinite; }',
     '#myInvitesBox .simadu-cat-scaler { position:relative !important; width:390px !important; height:578px !important; transform:scale(0.3385) !important; transform-origin:top left !important; pointer-events:none; z-index:2; }',
-    '#myInvitesBox .simadu-cat-iframe { width:390px !important; height:578px !important; border:0 !important; display:block; background:#fff; }',
+    '#myInvitesBox .simadu-cat-iframe { width:390px !important; height:578px !important; border:0 !important; display:block; background:transparent !important; }',
+    '#myInvitesBox .simadu-cat-thumb.has-live-theme .simadu-cat-iframe { background:#fff !important; }',
     '#myInvitesBox .simadu-inv-meta { flex:1; min-width:0; }',
     '@media (max-width:360px) { #myInvitesBox .simadu-inv-top { flex-direction:column; align-items:center; } #myInvitesBox .simadu-inv-meta { width:100%; } }'
   ].join('\n');
@@ -2148,6 +2151,17 @@ window.copyPublicUrl = function () {
     };
   };
 
+  function simaduBuildCatalogPayload(themeObj, mergedData) {
+    var base = Object.assign({}, themeObj || {});
+    var keepKeys = ['title', 'subtitle', 'name', 'couple', 'groom', 'bride', 'org', 'date', 'eventDate', 'time', 'eventTime', 'location', 'address', 'bg1', 'coverPhoto', 'slug'];
+    keepKeys.forEach(function (k) {
+      if (mergedData[k] !== undefined && mergedData[k] !== null && String(mergedData[k]).trim() !== '') {
+        base[k] = mergedData[k];
+      }
+    });
+    return base;
+  }
+
   function simaduRenderMyInvitesImpl() {
     var box = document.getElementById('myInvitesBox') ||
               document.getElementById('myInvitesList') ||
@@ -2281,7 +2295,7 @@ window.copyPublicUrl = function () {
       previewQueue.push({
         thumbId: thumbId,
         frameId: frameId,
-        dataObj: mergedData
+        payloadObj: simaduBuildCatalogPayload(themeObj, mergedData)
       });
 
       var bgStyleAttr = bgImage
@@ -2325,26 +2339,25 @@ window.copyPublicUrl = function () {
       '</article>';
     }).join('');
 
-    // Render persis seperti katalog (buildHtml(..., { coverOnly: false, catalogPreview: true }))
     previewQueue.forEach(function (item) {
       try {
         var thumb = document.getElementById(item.thumbId);
         var fr = document.getElementById(item.frameId);
         if (fr && typeof buildHtml === 'function') {
-          var htmlOut = buildHtml(item.dataObj, { coverOnly: false, catalogPreview: true });
-          if (typeof htmlOut === 'string' && htmlOut.trim().length > 60) {
-            fr.srcdoc = htmlOut;
+          var htmlOut = buildHtml(item.payloadObj, { coverOnly: false, catalogPreview: true });
+          if (typeof htmlOut === 'string' && htmlOut.trim().length > 80) {
             fr.onload = function () {
               try {
                 var doc = fr.contentDocument || (fr.contentWindow && fr.contentWindow.document);
-                var hasContent = doc && doc.body && doc.body.innerHTML && doc.body.innerHTML.trim().length > 20;
-                if (hasContent && thumb) {
+                var body = doc && doc.body;
+                var textLen = body && body.innerText ? body.innerText.trim().length : 0;
+                var mediaCount = body ? body.querySelectorAll('img, svg, canvas, video, section, div').length : 0;
+                if ((textLen > 2 || mediaCount > 1) && thumb) {
                   thumb.classList.add('has-live-theme');
                 }
-              } catch (_e2) {
-                if (thumb) thumb.classList.add('has-live-theme');
-              }
+              } catch (_e2) {}
             };
+            fr.srcdoc = htmlOut;
           }
         }
       } catch (_e) {}
