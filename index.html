@@ -1661,131 +1661,123 @@ window.hasActiveInviteForSwap = function () {
     if (pending) return { ok: true, slug: pending };
     var list = (typeof DB !== 'undefined' && Array.isArray(DB.invitations)) ? DB.invitations : [];
     var rawMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_BY_SLUG_V1') || '{}') || {};
-    var firstSlug = '';
     if (list.length > 0 && list[0] && list[0].slug) {
-      firstSlug = String(list[0].slug);
-    } else {
-      var keys = Object.keys(rawMap);
-      if (keys.length > 0) firstSlug = String(keys[0]);
+      return { ok: true, slug: String(list[0].slug) };
     }
-    if (firstSlug) return { ok: true, slug: firstSlug };
+    var keys = Object.keys(rawMap);
+    if (keys.length > 0) {
+      return { ok: true, slug: String(keys[0]) };
+    }
   } catch (e) {}
   return { ok: false, slug: '' };
 };
 
 window.showSwapOnlyForActiveWarning = function () {
   var msg = 'Hanya user yang punya link aktif yang ingin merubah tema.';
+  try { alert(msg); } catch (e) {}
   try {
-    alert(msg);
-  } catch (e) {}
-  try {
-    var banner = document.createElement('div');
-    banner.textContent = msg;
-    banner.style.cssText = 'position:fixed;bottom:78px;left:50%;transform:translateX(-50%);background:#7f1d1d;color:#fff;padding:10px 14px;border-radius:10px;font-size:12px;font-weight:600;z-index:99999;max-width:92vw;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.28);';
-    document.body.appendChild(banner);
-    setTimeout(function () { banner.remove(); }, 3000);
+    var oldB = document.getElementById('swapWarningToast');
+    if (oldB) oldB.remove();
+    var b = document.createElement('div');
+    b.id = 'swapWarningToast';
+    b.textContent = msg;
+    b.style.cssText = 'position:fixed;bottom:76px;left:50%;transform:translateX(-50%);background:#7f1d1d;color:#fff;padding:10px 14px;border-radius:10px;font-size:12px;font-weight:600;z-index:99999;max-width:92vw;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3);';
+    document.body.appendChild(b);
+    setTimeout(function () { if (b && b.remove) b.remove(); }, 3000);
   } catch (e) {}
 };
 
-window.triggerCatalogSwapTheme = function (themeCode) {
-  if (!themeCode) return false;
-  var check = window.hasActiveInviteForSwap();
-  if (!check.ok || !check.slug) {
-    window.showSwapOnlyForActiveWarning();
-    return false;
-  }
-  try {
-    sessionStorage.setItem('SIMADU_PENDING_THEME_SLUG', check.slug);
-    localStorage.setItem('SIMADU_PENDING_THEME_SLUG', check.slug);
-  } catch (e) {}
-  if (typeof window.applyThemeFromCatalogKeepData === 'function') {
-    var ok = window.applyThemeFromCatalogKeepData(themeCode);
-    if (ok) {
-      setTimeout(function () {
-        if (typeof window.panel === 'function') window.panel('undanganku');
-        try {
-          var toast = document.createElement('div');
-          toast.textContent = 'Swap tema berhasil (' + themeCode + '). Data & link tetap sama.';
-          toast.style.cssText = 'position:fixed;bottom:78px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:8px 14px;border-radius:999px;font-size:12px;z-index:99999;box-shadow:0 4px 12px rgba(0,0,0,.25);';
-          document.body.appendChild(toast);
-          setTimeout(function () { toast.remove(); }, 2400);
-        } catch (e) {}
-      }, 40);
-      return true;
+window.resolveThemeCodeFromElement = function (el) {
+  if (!el) return '';
+  var direct = el.getAttribute('data-swap-code') || el.getAttribute('data-theme-code') || el.getAttribute('data-code') || el.getAttribute('data-theme') || '';
+  if (direct) return direct;
+  var card = el.closest('[data-theme-code], [data-code], [data-theme], .catalog-card, .theme-card, .card, article, .item');
+  if (card) {
+    var cCode = card.getAttribute('data-theme-code') || card.getAttribute('data-code') || card.getAttribute('data-theme') || '';
+    if (cCode) return cCode;
+    if (typeof DB !== 'undefined' && Array.isArray(DB.themes)) {
+      var txt = (card.textContent || '').toLowerCase();
+      var found = DB.themes.find(function (t) {
+        var code = String((t && t.code) || '').trim().toLowerCase();
+        var name = String((t && t.name) || '').trim().toLowerCase();
+        return (code && txt.indexOf(code) !== -1) || (name && txt.indexOf(name) !== -1);
+      });
+      if (found) return found.code || found.id || '';
     }
   }
-  return false;
+  return '';
 };
 
-window.injectSwapThemeButtonsToCatalog = function () {
+window.injectSwapButtonsFitCard = function () {
   try {
-    var allBtns = Array.prototype.slice.call(document.querySelectorAll('button, a, [role="button"]'));
-    allBtns.forEach(function (btn) {
-      if (btn.closest('#bottomNav, header, nav, #myInvitesBox')) return;
-      if (btn.dataset && btn.dataset.swapInjected === '1') return;
-      var txt = (btn.textContent || '').trim().toLowerCase();
-      if (txt === 'gunakan tema' || txt.indexOf('gunakan tema') !== -1) {
-        btn.dataset.swapInjected = '1';
-        var code =
-          btn.getAttribute('data-theme-code') ||
-          btn.getAttribute('data-code') ||
-          btn.getAttribute('data-theme') ||
-          '';
-        if (!code) {
-          var card = btn.closest('[data-theme-code], [data-code], [data-theme], .theme-card, .catalog-card, .item-card, .card, article');
-          if (card) {
-            code = card.getAttribute('data-theme-code') || card.getAttribute('data-code') || card.getAttribute('data-theme') || '';
-            if (!code && typeof DB !== 'undefined' && Array.isArray(DB.themes)) {
-              var cText = (card.textContent || '').toLowerCase();
-              var m = DB.themes.find(function (t) {
-                var nm = String((t && (t.name || t.title || t.code)) || '').trim().toLowerCase();
-                return nm && cText.indexOf(nm) !== -1;
-              });
-              if (m) code = m.code || m.id || m.slug || '';
-            }
-          }
-        }
+    var btns = Array.prototype.slice.call(document.querySelectorAll('button, a'));
+    btns.forEach(function (btn) {
+      if (btn.closest('#bottomNav, header, nav, #myInvitesBox, #publicInvitationOverlay')) return;
+      if (btn.classList && btn.classList.contains('btn-swap-fit')) return;
+      var next = btn.nextElementSibling;
+      if (next && next.classList && next.classList.contains('btn-swap-fit')) return;
+      var label = (btn.textContent || '').trim().toLowerCase();
+      if (label === 'gunakan' || label === 'gunakan tema') {
         var swapBtn = document.createElement('button');
         swapBtn.type = 'button';
-        swapBtn.className = (btn.className || 'btn sm') + ' btn-swap-tema-katalog';
-        swapBtn.textContent = 'Swap Tema';
-        swapBtn.style.marginLeft = '6px';
-        swapBtn.setAttribute('data-swap-code', code);
+        swapBtn.className = 'btn sm btn-swap-fit';
+        swapBtn.textContent = 'Swap';
+        swapBtn.title = 'Swap Tema (data & 1 link tetap sama)';
+        swapBtn.style.cssText = 'padding:5px 7px;font-size:11px;line-height:1.1;margin-top:4px;width:100%;background:#0f766e;color:#fff;border:0;border-radius:6px;font-weight:600;';
+        var code = window.resolveThemeCodeFromElement(btn);
+        if (code) swapBtn.setAttribute('data-swap-code', code);
         btn.insertAdjacentElement('afterend', swapBtn);
       }
     });
   } catch (e) {}
 };
 
-if (!window._swapThemeCatalogBound) {
-  window._swapThemeCatalogBound = true;
+if (!window._swapFitBound) {
+  window._swapFitBound = true;
   document.addEventListener('click', function (ev) {
-    var sBtn = ev.target && ev.target.closest ? ev.target.closest('.btn-swap-tema-katalog') : null;
-    if (!sBtn) return;
+    var sb = ev.target && ev.target.closest ? ev.target.closest('.btn-swap-fit') : null;
+    if (!sb) return;
     ev.preventDefault();
     ev.stopPropagation();
     if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();
-    var code = sBtn.getAttribute('data-swap-code') || '';
-    if (!code && typeof DB !== 'undefined' && Array.isArray(DB.themes)) {
-      var card = sBtn.closest('[data-theme-code], [data-code], [data-theme], .theme-card, .catalog-card, .item-card, .card, article');
-      if (card) {
-        var cText = (card.textContent || '').toLowerCase();
-        var m = DB.themes.find(function (t) {
-          var nm = String((t && (t.name || t.title || t.code)) || '').trim().toLowerCase();
-          return nm && cText.indexOf(nm) !== -1;
-        });
-        if (m) code = m.code || m.id || m.slug || '';
+
+    var check = window.hasActiveInviteForSwap();
+    if (!check.ok || !check.slug) {
+      window.showSwapOnlyForActiveWarning();
+      return;
+    }
+
+    var code = window.resolveThemeCodeFromElement(sb);
+    if (!code) return;
+
+    try {
+      sessionStorage.setItem('SIMADU_PENDING_THEME_SLUG', check.slug);
+      localStorage.setItem('SIMADU_PENDING_THEME_SLUG', check.slug);
+    } catch (e) {}
+
+    if (typeof window.applyThemeFromCatalogKeepData === 'function') {
+      var ok = window.applyThemeFromCatalogKeepData(code);
+      if (ok) {
+        setTimeout(function () {
+          if (typeof window.panel === 'function') window.panel('undanganku');
+          try {
+            var toast = document.createElement('div');
+            toast.textContent = 'Swap tema berhasil. Data & 1 link tetap sama.';
+            toast.style.cssText = 'position:fixed;bottom:76px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:8px 14px;border-radius:999px;font-size:12px;z-index:99999;';
+            document.body.appendChild(toast);
+            setTimeout(function () { if (toast && toast.remove) toast.remove(); }, 2400);
+          } catch (e) {}
+        }, 40);
       }
     }
-    window.triggerCatalogSwapTheme(code);
   }, true);
 
-  var obs = new MutationObserver(function () {
-    window.injectSwapThemeButtonsToCatalog();
+  var mo = new MutationObserver(function () {
+    window.injectSwapButtonsFitCard();
   });
   if (document.body) {
-    obs.observe(document.body, { childList: true, subtree: true });
-    window.injectSwapThemeButtonsToCatalog();
+    mo.observe(document.body, { childList: true, subtree: true });
+    window.injectSwapButtonsFitCard();
   }
 }
 
