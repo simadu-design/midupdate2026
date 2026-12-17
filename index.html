@@ -1944,19 +1944,26 @@ window.copyPublicUrl = function () {
 
 
 
+
+
 <script id="simadu-undanganku-addon">
 (function () {
-  if (window.__SIMADU_UNDANGANKU_V4__) return;
-  window.__SIMADU_UNDANGANKU_V4__ = true;
+  if (window.__SIMADU_UNDANGANKU_V5__) return;
+  window.__SIMADU_UNDANGANKU_V5__ = true;
+
+  var oldSt = document.getElementById('simadu-undanganku-compact-css');
+  if (oldSt && oldSt.parentNode) oldSt.parentNode.removeChild(oldSt);
 
   var st = document.createElement('style');
-  st.id = 'simadu-undanganku-compact-css';
+  st.id = 'simadu-undanganku-catalog-css';
   st.textContent = [
-    '#myInvitesBox .simadu-inv-card { border:1px solid #e2e8f0; border-radius:12px; overflow:hidden; background:#fff; margin-bottom:12px; box-shadow:0 2px 6px rgba(15,23,42,.04); }',
-    '#myInvitesBox .simadu-inv-cover { position:relative !important; width:100% !important; height:128px !important; min-height:128px !important; max-height:128px !important; overflow:hidden !important; background:#0f172a; }',
-    '#myInvitesBox .simadu-inv-scaler { position:relative !important; width:100% !important; height:128px !important; min-height:128px !important; transform:none !important; overflow:hidden !important; }',
-    '#myInvitesBox .simadu-inv-iframe { width:390px !important; height:420px !important; border:0 !important; transform:scale(0.32) !important; transform-origin:top left !important; pointer-events:none; display:block; background:#fff; }',
-    '#myInvitesBox .simadu-inv-fallback { width:100%; height:128px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:10px 14px; color:#fff; background:linear-gradient(135deg,#0c4a6e,#0369a1); }'
+    '#myInvitesBox .simadu-inv-card { border:1px solid #e2e8f0; border-radius:12px; overflow:hidden; background:#fff; margin-bottom:14px; box-shadow:0 2px 8px rgba(15,23,42,.04); padding:12px; }',
+    '#myInvitesBox .simadu-inv-top { display:flex; gap:12px; align-items:flex-start; }',
+    '#myInvitesBox .simadu-cat-thumb { position:relative !important; flex:0 0 132px !important; width:132px !important; height:196px !important; min-height:196px !important; max-height:196px !important; border-radius:10px; overflow:hidden !important; background:#0f172a; border:1px solid #e2e8f0; box-shadow:0 2px 6px rgba(15,23,42,.08); }',
+    '#myInvitesBox .simadu-cat-iframe { width:390px !important; height:580px !important; border:0 !important; transform:scale(0.338) !important; transform-origin:top left !important; pointer-events:none; display:block; background:#fff; }',
+    '#myInvitesBox .simadu-cat-fallback { width:132px; height:196px; display:flex; flex-direction:column; justify-content:space-between; align-items:center; text-align:center; padding:12px 8px; color:#fff; background:linear-gradient(165deg,#0c4a6e 0%,#0369a1 60%,#0f172a 100%); box-sizing:border-box; }',
+    '#myInvitesBox .simadu-inv-meta { flex:1; min-width:0; }',
+    '@media (max-width:360px) { #myInvitesBox .simadu-inv-top { flex-direction:column; align-items:center; } #myInvitesBox .simadu-inv-meta { width:100%; } }'
   ].join('\n');
   document.head.appendChild(st);
 
@@ -2249,7 +2256,7 @@ window.copyPublicUrl = function () {
       var previewSrcDoc = '';
       try {
         if (typeof buildHtml === 'function') {
-          previewSrcDoc = buildHtml(mergedData, { coverOnly: true, catalogPreview: true });
+          previewSrcDoc = buildHtml(mergedData, { coverOnly: false, catalogPreview: true });
         }
       } catch (_e) {
         previewSrcDoc = '';
@@ -2257,33 +2264,27 @@ window.copyPublicUrl = function () {
 
       var hasHtmlPreview = typeof previewSrcDoc === 'string' && previewSrcDoc.trim().length > 40;
       var coverVisualHtml = hasHtmlPreview
-        ? '<iframe class="simadu-inv-iframe" srcdoc="' + escHtml(previewSrcDoc) + '" loading="lazy"></iframe>'
-        : '<div class="simadu-inv-fallback">' +
-            '<div style="font-size:10px;letter-spacing:1px;text-transform:uppercase;opacity:.85;">' + escHtml(catLabel) + '</div>' +
-            '<div style="font-size:14px;font-weight:700;margin:3px 0;">' + escHtml(titleText) + '</div>' +
-            '<div style="font-size:11px;opacity:.9;">Tema: ' + escHtml(themeLabel) + '</div>' +
+        ? '<iframe class="simadu-cat-iframe" srcdoc="' + escHtml(previewSrcDoc) + '" loading="lazy"></iframe>'
+        : '<div class="simadu-cat-fallback">' +
+            '<span style="font-size:9px;letter-spacing:.8px;text-transform:uppercase;opacity:.85;">' + escHtml(catLabel) + '</span>' +
+            '<span style="font-size:12px;font-weight:700;line-height:1.25;">' + escHtml(titleText) + '</span>' +
+            '<span style="font-size:10px;opacity:.9;">' + escHtml(themeLabel) + '</span>' +
           '</div>';
 
       var argLiteral = JSON.stringify(slug).replace(/"/g, '&quot;');
 
       return '<article class="simadu-inv-card">' +
-        '<div class="simadu-inv-cover" data-code="' + escHtml(mergedData.themeCode) + '">' +
-          '<div class="simadu-inv-scaler">' + coverVisualHtml + '</div>' +
-        '</div>' +
-        '<div class="card-body" style="padding:12px;">' +
-          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:5px;">' +
-            '<h3 class="card-title" style="margin:0;font-size:15px;font-weight:700;">' + escHtml(titleText) + '</h3>' +
-            '<span style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:' + (dur.expired ? '#fee2e2;color:#991b1b;' : '#dcfce7;color:#166534;') + '">' + escHtml(dur.badge) + '</span>' +
-          '</div>' +
-          '<div style="font-size:12px;color:#475569;margin-bottom:3px;">Tema: <b>' + escHtml(themeLabel) + '</b> • ' + escHtml(catLabel) + '</div>' +
-          '<div style="font-size:12px;color:#334155;margin-bottom:3px;word-break:break-all;">Link Aktif: <a href="' + escHtml(fullLink) + '" target="_blank" rel="noopener" style="color:#0284c7;font-weight:600;text-decoration:none;">' + escHtml(queryLink) + '</a></div>' +
-          '<div style="font-size:12px;color:#64748b;margin-bottom:10px;">Waktu &amp; Durasi: <b>' + escHtml(dur.detail) + '</b></div>' +
-          '<div style="padding:9px 11px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
-            '<div>' +
-              '<div style="font-size:12px;font-weight:700;color:#0f172a;">Panel Edit Data</div>' +
-              '<div style="font-size:11px;color:#64748b;">Ubah teks, jadwal, lokasi, galeri, atau musik</div>' +
+        '<div class="simadu-inv-top">' +
+          '<div class="simadu-cat-thumb" data-code="' + escHtml(mergedData.themeCode) + '">' + coverVisualHtml + '</div>' +
+          '<div class="simadu-inv-meta">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap;margin-bottom:5px;">' +
+              '<h3 class="card-title" style="margin:0;font-size:15px;font-weight:700;">' + escHtml(titleText) + '</h3>' +
+              '<span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:999px;background:' + (dur.expired ? '#fee2e2;color:#991b1b;' : '#dcfce7;color:#166534;') + '">' + escHtml(dur.badge) + '</span>' +
             '</div>' +
-            '<div style="display:flex;gap:6px;align-items:center;">' +
+            '<div style="font-size:12px;color:#475569;margin-bottom:3px;">Tema: <b>' + escHtml(themeLabel) + '</b> • ' + escHtml(catLabel) + '</div>' +
+            '<div style="font-size:12px;color:#334155;margin-bottom:3px;word-break:break-all;">Link Aktif: <a href="' + escHtml(fullLink) + '" target="_blank" rel="noopener" style="color:#0284c7;font-weight:600;text-decoration:none;">' + escHtml(queryLink) + '</a></div>' +
+            '<div style="font-size:11px;color:#64748b;margin-bottom:8px;">Waktu &amp; Durasi: <b>' + escHtml(dur.detail) + '</b></div>' +
+            '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
               '<button type="button" class="btn gold sm" onclick="window.openInviteInEditor(' + argLiteral + ')">Edit Data</button>' +
               '<a class="btn sm" href="' + escHtml(fullLink) + '" target="_blank" rel="noopener">Buka Link</a>' +
             '</div>' +
