@@ -1356,7 +1356,10 @@
         document.getElementById('edPublicUrlBox').textContent = location.origin + location.pathname + '?u=' + slug + '&to=' + guest;
       };
       window.copyPublicUrl = function () {
-        const url = document.getElementById('edPublicUrlBox').textContent;
+  if (typeof window.saveInvite === 'function') {
+    try { window.saveInvite(); } catch (e) {}
+  }
+        const url = (document.getElementById('edPublicUrlBox').textContent || '').trim();
         if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => alert('Link disalin!'));
         else prompt('Salin link:', url);
       };
