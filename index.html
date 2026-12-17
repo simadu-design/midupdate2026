@@ -1532,16 +1532,15 @@ window.goToCatalogForThemeSwitch = function (slug) {
   if (typeof panel === 'function') {
     panel('beranda');
   }
-  var homeNav = document.querySelector('[data-nav="beranda"], [data-panel="beranda"], button[onclick*="beranda"]');
-  if (homeNav && typeof homeNav.click === 'function') {
-    try { homeNav.click(); } catch (e) {}
-  }
   setTimeout(function () {
-    var catEl = document.querySelector('#catalogList, #catalogGrid, .catalog-grid, [data-catalog], #etalase, .etalase');
+    try { if (typeof drawCatalog === 'function') drawCatalog(); } catch (e) {}
+    var catEl = document.querySelector('#catalogGrid, #catalogList, .catalog-grid, #beranda');
     if (catEl && typeof catEl.scrollIntoView === 'function') {
       catEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-  }, 100);
+  }, 80);
 };
 
 if (!window._gantiTemaDelegationBound) {
