@@ -1972,32 +1972,35 @@ window.copyPublicUrl = function () {
 
 
 
+
+
 <script id="simadu-undanganku-addon">
 (function () {
-  if (window.__SIMADU_UNDANGANKU_V18__) return;
-  window.__SIMADU_UNDANGANKU_V18__ = true;
+  if (window.__SIMADU_UNDANGANKU_V19__) return;
+  window.__SIMADU_UNDANGANKU_V19__ = true;
 
-  ['simadu-undanganku-compact-css', 'simadu-undanganku-catalog-css', 'simadu-undanganku-theme-cover-css', 'simadu-undanganku-live-cover-css', 'simadu-undanganku-catalog-exact-css', 'simadu-undanganku-hybrid-cover-css', 'simadu-undanganku-cover-final-css', 'simadu-undanganku-real-theme-css', 'simadu-undanganku-buildhtml-sync-css', 'simadu-undanganku-full-cover-css', 'simadu-undanganku-safe-cover-css', 'simadu-undanganku-exact-theme-css', 'simadu-undanganku-dom-cover-css'].forEach(function (id) {
+  ['simadu-undanganku-compact-css', 'simadu-undanganku-catalog-css', 'simadu-undanganku-theme-cover-css', 'simadu-undanganku-live-cover-css', 'simadu-undanganku-catalog-exact-css', 'simadu-undanganku-hybrid-cover-css', 'simadu-undanganku-cover-final-css', 'simadu-undanganku-real-theme-css', 'simadu-undanganku-buildhtml-sync-css', 'simadu-undanganku-full-cover-css', 'simadu-undanganku-safe-cover-css', 'simadu-undanganku-exact-theme-css', 'simadu-undanganku-dom-cover-css', 'simadu-undanganku-dynamic-theme-css'].forEach(function (id) {
     var old = document.getElementById(id);
     if (old && old.parentNode) old.parentNode.removeChild(old);
   });
 
   var st = document.createElement('style');
-  st.id = 'simadu-undanganku-dynamic-theme-css';
+  st.id = 'simadu-undanganku-rich-svg-cover-css';
   st.textContent = [
     '#myInvitesBox .simadu-inv-card { border:1px solid #e2e8f0; border-radius:16px; overflow:hidden; background:#fff; margin-bottom:16px; box-shadow:0 10px 26px rgba(15,23,42,.08); padding:12px; }',
     '#myInvitesBox .kartu-undangan-mini { position:relative; border-radius:14px; overflow:hidden; margin-bottom:12px; border:1px solid rgba(15,23,42,.08); background:#ffffff; }',
-    '#myInvitesBox .cover-kartu-mini { position:relative; min-height:190px; padding:18px 14px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; color:#ffffff; transition:background 0.4s ease; }',
-    '#myInvitesBox .cover-kartu-mini img.cover-foto-tema { width:84px; height:84px; object-fit:cover; border-radius:14px; margin-bottom:10px; border:2px solid rgba(255,255,255,.85); box-shadow:0 6px 16px rgba(0,0,0,.22); }',
-    '#myInvitesBox .cover-lencana-kosong { width:84px; height:84px; border-radius:14px; margin-bottom:10px; border:2px dashed rgba(255,255,255,.7); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; background:rgba(255,255,255,.14); }',
+    '#myInvitesBox .cover-kartu-mini { position:relative; min-height:205px; padding:18px 14px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; color:#ffffff; transition:background 0.4s ease; }',
+    '#myInvitesBox .cover-kartu-mini img.cover-foto-tema { width:88px; height:88px; object-fit:cover; border-radius:16px; margin-bottom:10px; border:2px solid rgba(255,255,255,.88); box-shadow:0 6px 16px rgba(0,0,0,.25); }',
+    '#myInvitesBox .cover-art-svg { width:88px; height:88px; border-radius:16px; margin-bottom:10px; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,.12); border:1.5px solid rgba(254,240,138,.65); box-shadow:0 6px 16px rgba(0,0,0,.22); }',
+    '#myInvitesBox .cover-art-svg svg { width:62px; height:62px; display:block; }',
     '#myInvitesBox .kartu-undangan-mini[data-tema="animasi"] .cover-kartu-mini { background:linear-gradient(135deg, #ff6b6b, #feca57); }',
-    '#myInvitesBox .kartu-undangan-mini[data-tema="animasi"] .cover-foto-tema, #myInvitesBox .kartu-undangan-mini[data-tema="animasi"] .cover-lencana-kosong { animation:simaduLompatCeria 1.8s ease-in-out infinite; }',
+    '#myInvitesBox .kartu-undangan-mini[data-tema="animasi"] .cover-foto-tema, #myInvitesBox .kartu-undangan-mini[data-tema="animasi"] .cover-art-svg { animation:simaduLompatCeria 1.8s ease-in-out infinite; }',
     '#myInvitesBox .kartu-undangan-mini[data-tema="animasi"] .kartu-animasi-masuk { animation:simaduPopIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1); }',
-    '#myInvitesBox .kartu-undangan-mini[data-tema="elegan"] .cover-kartu-mini { background:linear-gradient(135deg, #1b4332, #40916c); }',
-    '#myInvitesBox .kartu-undangan-mini[data-tema="elegan"] .cover-foto-tema, #myInvitesBox .kartu-undangan-mini[data-tema="elegan"] .cover-lencana-kosong { animation:simaduMengambangHalus 4s ease-in-out infinite; }',
+    '#myInvitesBox .kartu-undangan-mini[data-tema="elegan"] .cover-kartu-mini { background:linear-gradient(135deg, #164e63, #0f766e); }',
+    '#myInvitesBox .kartu-undangan-mini[data-tema="elegan"] .cover-foto-tema, #myInvitesBox .kartu-undangan-mini[data-tema="elegan"] .cover-art-svg { animation:simaduMengambangHalus 4s ease-in-out infinite; }',
     '#myInvitesBox .kartu-undangan-mini[data-tema="elegan"] .kartu-animasi-masuk { animation:simaduFadeNaik 0.8s ease-out; }',
-    '#myInvitesBox .kartu-undangan-mini[data-tema="minimalis"] .cover-kartu-mini { background:linear-gradient(135deg, #1e293b, #334155); }',
-    '#myInvitesBox .kartu-undangan-mini[data-tema="minimalis"] .cover-foto-tema, #myInvitesBox .kartu-undangan-mini[data-tema="minimalis"] .cover-lencana-kosong { animation:none; }',
+    '#myInvitesBox .kartu-undangan-mini[data-tema="minimalis"] .cover-kartu-mini { background:linear-gradient(135deg, #1e293b, #0f172a); }',
+    '#myInvitesBox .kartu-undangan-mini[data-tema="minimalis"] .cover-foto-tema, #myInvitesBox .kartu-undangan-mini[data-tema="minimalis"] .cover-art-svg { animation:none; }',
     '#myInvitesBox .kartu-undangan-mini[data-tema="minimalis"] .kartu-animasi-masuk { animation:simaduFadeSaja 0.4s ease; }',
     '@keyframes simaduLompatCeria { 0%,100% { transform:translateY(0) rotate(0deg); } 50% { transform:translateY(-8px) rotate(-3deg); } }',
     '@keyframes simaduMengambangHalus { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-5px); } }',
@@ -2190,26 +2193,39 @@ window.copyPublicUrl = function () {
     return 'minimalis';
   }
 
+  function svgIlustrasiTema(jenis, catLabel, accentColor) {
+    var col = accentColor || '#fde047';
+    if (jenis === 'animasi') {
+      return '<div class="cover-art-svg"><svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="24" stroke="' + col + '" stroke-width="2.5" stroke-dasharray="4 3"/><path d="M22 38c3 5 17 5 20 0" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="25" cy="26" r="3" fill="#fff"/><circle cx="39" cy="26" r="3" fill="#fff"/></svg></div>';
+    }
+    if (jenis === 'elegan') {
+      return '<div class="cover-art-svg"><svg viewBox="0 0 64 64" fill="none"><path d="M14 48V30C14 19 22 12 32 9c10 3 18 10 18 21v18H14z" stroke="' + col + '" stroke-width="2.5"/><circle cx="32" cy="30" r="7" stroke="#fff" stroke-width="2"/><path d="M32 18v4M32 38v4M22 30h4M38 30h4" stroke="' + col + '" stroke-width="2" stroke-linecap="round"/></svg></div>';
+    }
+    return '<div class="cover-art-svg"><svg viewBox="0 0 64 64" fill="none"><rect x="14" y="14" width="36" height="36" rx="10" stroke="' + col + '" stroke-width="2.4"/><path d="M23 32h18M32 23v18" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></div>';
+  }
+
   function simaduBuildDynamicCardCover(themeObj, merged, titleText, themeLabel, catLabel, escHtml) {
     var jenis = deteksiJenisTema(themeObj, merged, catLabel);
     var subText = merged.subtitle || merged.couple || (themeObj && themeObj.subtitle) || '';
-    var fotoSrc = merged.coverPhoto || merged.bg1 || (themeObj && (themeObj.coverPhoto || themeObj.bg1)) || '';
+    var fotoSrc = merged.coverPhoto || merged.bg1 || merged.bg2 || merged.bg3 ||
+                  (themeObj && (themeObj.coverPhoto || themeObj.bg1 || themeObj.bg2 || themeObj.bg3)) || '';
     var customBg = merged.bg || (themeObj && themeObj.bg) || '';
     var customAccent = merged.accent || (themeObj && themeObj.accent) || '';
 
     var mediaEl = fotoSrc
       ? '<img class="cover-foto-tema" src="' + escHtml(fotoSrc) + '" alt="' + escHtml(titleText) + '" />'
-      : '<div class="cover-lencana-kosong">' + escHtml(catLabel || 'Tema') + '</div>';
+      : svgIlustrasiTema(jenis, catLabel, customAccent);
 
     var customBgStyle = customBg
-      ? ' style="background:linear-gradient(135deg,' + escHtml(customBg) + ',#0f172a);"'
+      ? ' style="background:linear-gradient(145deg,' + escHtml(customBg) + ',#0b1324);"'
       : '';
 
     return '<div class="kartu-undangan-mini" data-tema="' + escHtml(jenis) + '">' +
       '<div class="cover-kartu-mini kartu-animasi-masuk"' + customBgStyle + '>' +
         mediaEl +
+        '<div style="font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:' + escHtml(customAccent || '#fde047') + ';font-weight:700;margin-bottom:3px;">' + escHtml(catLabel) + '</div>' +
         '<div style="font-size:16px;font-weight:800;line-height:1.25;">' + escHtml(titleText) + '</div>' +
-        (subText ? '<div style="font-size:12px;opacity:.92;margin-top:4px;' + (customAccent ? 'color:' + escHtml(customAccent) + ';' : '') + '">' + escHtml(subText) + '</div>' : '') +
+        (subText ? '<div style="font-size:12px;opacity:.92;margin-top:4px;">' + escHtml(subText) + '</div>' : '') +
         '<div style="font-size:10px;opacity:.85;margin-top:8px;">Tema: ' + escHtml(themeLabel) + '</div>' +
       '</div>' +
     '</div>';
