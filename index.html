@@ -1970,27 +1970,40 @@ window.copyPublicUrl = function () {
 
 
 
+
+
 <script id="simadu-undanganku-addon">
 (function () {
-  if (window.__SIMADU_UNDANGANKU_V17__) return;
-  window.__SIMADU_UNDANGANKU_V17__ = true;
+  if (window.__SIMADU_UNDANGANKU_V18__) return;
+  window.__SIMADU_UNDANGANKU_V18__ = true;
 
-  ['simadu-undanganku-compact-css', 'simadu-undanganku-catalog-css', 'simadu-undanganku-theme-cover-css', 'simadu-undanganku-live-cover-css', 'simadu-undanganku-catalog-exact-css', 'simadu-undanganku-hybrid-cover-css', 'simadu-undanganku-cover-final-css', 'simadu-undanganku-real-theme-css', 'simadu-undanganku-buildhtml-sync-css', 'simadu-undanganku-full-cover-css', 'simadu-undanganku-safe-cover-css', 'simadu-undanganku-exact-theme-css'].forEach(function (id) {
+  ['simadu-undanganku-compact-css', 'simadu-undanganku-catalog-css', 'simadu-undanganku-theme-cover-css', 'simadu-undanganku-live-cover-css', 'simadu-undanganku-catalog-exact-css', 'simadu-undanganku-hybrid-cover-css', 'simadu-undanganku-cover-final-css', 'simadu-undanganku-real-theme-css', 'simadu-undanganku-buildhtml-sync-css', 'simadu-undanganku-full-cover-css', 'simadu-undanganku-safe-cover-css', 'simadu-undanganku-exact-theme-css', 'simadu-undanganku-dom-cover-css'].forEach(function (id) {
     var old = document.getElementById(id);
     if (old && old.parentNode) old.parentNode.removeChild(old);
   });
 
   var st = document.createElement('style');
-  st.id = 'simadu-undanganku-dom-cover-css';
+  st.id = 'simadu-undanganku-dynamic-theme-css';
   st.textContent = [
-    '#myInvitesBox .simadu-inv-card { border:1px solid #e2e8f0; border-radius:14px; overflow:hidden; background:#fff; margin-bottom:16px; box-shadow:0 2px 10px rgba(15,23,42,.05); padding:12px; }',
-    '@keyframes simaduCoverGlow { 0%,100% { box-shadow:0 0 0 0 rgba(212,175,55,.18); } 50% { box-shadow:0 0 18px 2px rgba(212,175,55,.36); } }',
-    '@keyframes simaduFloatDot { 0%,100% { transform:translateY(0) scale(1); opacity:.45; } 50% { transform:translateY(-8px) scale(1.25); opacity:.95; } }',
-    '#myInvitesBox .simadu-dom-cover { position:relative; width:100%; min-height:245px; border-radius:12px; overflow:hidden; border:1px solid #cbd5e1; padding:18px 16px; box-sizing:border-box; display:flex; flex-direction:column; justify-content:space-between; align-items:center; text-align:center; margin-bottom:12px; animation:simaduCoverGlow 3.2s ease-in-out infinite; }',
-    '#myInvitesBox .simadu-dom-mihrab { position:relative; width:100%; max-width:250px; min-height:205px; border-radius:125px 125px 14px 14px; border:1.5px solid rgba(234,179,8,.65); padding:14px 12px 16px; box-sizing:border-box; display:flex; flex-direction:column; justify-content:space-between; align-items:center; background:rgba(6,78,59,.35); }',
-    '#myInvitesBox .simadu-photo-slot { width:84px; height:84px; border-radius:14px; border:1.5px dashed rgba(254,240,138,.7); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#fef08a; background:rgba(255,255,255,.06); overflow:hidden; margin:6px 0; }',
-    '#myInvitesBox .simadu-photo-slot img { width:100%; height:100%; object-fit:cover; display:block; }',
-    '#myInvitesBox .simadu-spark { position:absolute; width:7px; height:7px; border-radius:50%; pointer-events:none; animation:simaduFloatDot 3s ease-in-out infinite; }'
+    '#myInvitesBox .simadu-inv-card { border:1px solid #e2e8f0; border-radius:16px; overflow:hidden; background:#fff; margin-bottom:16px; box-shadow:0 10px 26px rgba(15,23,42,.08); padding:12px; }',
+    '#myInvitesBox .kartu-undangan-mini { position:relative; border-radius:14px; overflow:hidden; margin-bottom:12px; border:1px solid rgba(15,23,42,.08); background:#ffffff; }',
+    '#myInvitesBox .cover-kartu-mini { position:relative; min-height:190px; padding:18px 14px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; color:#ffffff; transition:background 0.4s ease; }',
+    '#myInvitesBox .cover-kartu-mini img.cover-foto-tema { width:84px; height:84px; object-fit:cover; border-radius:14px; margin-bottom:10px; border:2px solid rgba(255,255,255,.85); box-shadow:0 6px 16px rgba(0,0,0,.22); }',
+    '#myInvitesBox .cover-lencana-kosong { width:84px; height:84px; border-radius:14px; margin-bottom:10px; border:2px dashed rgba(255,255,255,.7); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; background:rgba(255,255,255,.14); }',
+    '#myInvitesBox .kartu-undangan-mini[data-tema="animasi"] .cover-kartu-mini { background:linear-gradient(135deg, #ff6b6b, #feca57); }',
+    '#myInvitesBox .kartu-undangan-mini[data-tema="animasi"] .cover-foto-tema, #myInvitesBox .kartu-undangan-mini[data-tema="animasi"] .cover-lencana-kosong { animation:simaduLompatCeria 1.8s ease-in-out infinite; }',
+    '#myInvitesBox .kartu-undangan-mini[data-tema="animasi"] .kartu-animasi-masuk { animation:simaduPopIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1); }',
+    '#myInvitesBox .kartu-undangan-mini[data-tema="elegan"] .cover-kartu-mini { background:linear-gradient(135deg, #1b4332, #40916c); }',
+    '#myInvitesBox .kartu-undangan-mini[data-tema="elegan"] .cover-foto-tema, #myInvitesBox .kartu-undangan-mini[data-tema="elegan"] .cover-lencana-kosong { animation:simaduMengambangHalus 4s ease-in-out infinite; }',
+    '#myInvitesBox .kartu-undangan-mini[data-tema="elegan"] .kartu-animasi-masuk { animation:simaduFadeNaik 0.8s ease-out; }',
+    '#myInvitesBox .kartu-undangan-mini[data-tema="minimalis"] .cover-kartu-mini { background:linear-gradient(135deg, #1e293b, #334155); }',
+    '#myInvitesBox .kartu-undangan-mini[data-tema="minimalis"] .cover-foto-tema, #myInvitesBox .kartu-undangan-mini[data-tema="minimalis"] .cover-lencana-kosong { animation:none; }',
+    '#myInvitesBox .kartu-undangan-mini[data-tema="minimalis"] .kartu-animasi-masuk { animation:simaduFadeSaja 0.4s ease; }',
+    '@keyframes simaduLompatCeria { 0%,100% { transform:translateY(0) rotate(0deg); } 50% { transform:translateY(-8px) rotate(-3deg); } }',
+    '@keyframes simaduMengambangHalus { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-5px); } }',
+    '@keyframes simaduPopIn { 0% { opacity:0; transform:scale(0.88); } 100% { opacity:1; transform:scale(1); } }',
+    '@keyframes simaduFadeNaik { 0% { opacity:0; transform:translateY(14px); } 100% { opacity:1; transform:translateY(0); } }',
+    '@keyframes simaduFadeSaja { 0% { opacity:0; } 100% { opacity:1; } }'
   ].join('\n');
   document.head.appendChild(st);
 
@@ -2159,50 +2172,46 @@ window.copyPublicUrl = function () {
     };
   };
 
-  function simaduRenderThemeDomCover(themeObj, merged, titleText, themeLabel, catLabel, escHtml) {
-    var codeLower = String((themeObj && (themeObj.code || themeObj.id)) || merged.themeCode || merged.theme || '').toLowerCase();
-    var catLower = String(catLabel || '').toLowerCase();
-    var isAqiqahOrChild = codeLower.indexOf('aqiqah') !== -1 || codeLower.indexOf('index-26') !== -1 || codeLower.indexOf('kht') !== -1 || catLower.indexOf('aqiqah') !== -1 || catLower.indexOf('khitan') !== -1;
+  function deteksiJenisTema(themeObj, merged, catLabel) {
+    var teks = [
+      (themeObj && themeObj.code) || '',
+      (themeObj && themeObj.name) || '',
+      merged.themeCode || '',
+      merged.theme || '',
+      catLabel || ''
+    ].join(' ').toLowerCase();
 
-    var bgColor = merged.bg || (themeObj && themeObj.bg) || (isAqiqahOrChild ? '#0b3b2c' : '#16284a');
-    var accentColor = merged.accent || (themeObj && themeObj.accent) || '#eab308';
-    var photoUrl = merged.coverPhoto || merged.bg1 || (themeObj && (themeObj.coverPhoto || themeObj.bg1)) || '';
-    var subText = merged.subtitle || merged.couple || (themeObj && themeObj.subtitle) || '';
-    var orgText = merged.org || (themeObj && themeObj.org) || '';
-
-    var photoHtml = photoUrl
-      ? '<div class="simadu-photo-slot"><img src="' + escHtml(photoUrl) + '" alt="' + escHtml(titleText) + '"></div>'
-      : (isAqiqahOrChild ? '<div class="simadu-photo-slot">Foto Bayi</div>' : '');
-
-    var sparks =
-      '<span class="simadu-spark" style="top:14px;left:16px;background:' + escHtml(accentColor) + ';animation-delay:0s;"></span>' +
-      '<span class="simadu-spark" style="top:22px;right:18px;background:' + escHtml(accentColor) + ';animation-delay:1s;"></span>' +
-      '<span class="simadu-spark" style="bottom:16px;left:22px;background:' + escHtml(accentColor) + ';animation-delay:1.8s;"></span>';
-
-    if (isAqiqahOrChild) {
-      return '<div class="simadu-dom-cover" style="background:linear-gradient(165deg,' + escHtml(bgColor) + ' 0%,#052319 100%);color:#fff;">' +
-        sparks +
-        '<div class="simadu-dom-mihrab">' +
-          '<div style="font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:#fde047;font-weight:700;">' + escHtml(catLabel || 'WALIMATUL AQIQAH') + '</div>' +
-          photoHtml +
-          '<div>' +
-            '<div style="font-size:17px;font-weight:800;font-style:italic;color:#fef08a;line-height:1.2;">' + escHtml(titleText) + '</div>' +
-            (subText ? '<div style="font-size:11px;color:#e2e8f0;margin-top:2px;">' + escHtml(subText) + '</div>' : '') +
-          '</div>' +
-          '<div style="font-size:9px;color:#cbd5e1;opacity:.88;">' + escHtml(themeLabel) + '</div>' +
-        '</div>' +
-      '</div>';
+    if (teks.indexOf('animasi') !== -1 || teks.indexOf('ultah') !== -1 || teks.indexOf('birthday') !== -1 || teks.indexOf('anak') !== -1) {
+      return 'animasi';
     }
+    if (teks.indexOf('aqiqah') !== -1 || teks.indexOf('wedding') !== -1 || teks.indexOf('pernikahan') !== -1 || teks.indexOf('elegan') !== -1 || teks.indexOf('pengajian') !== -1 || teks.indexOf('majelis') !== -1) {
+      return 'elegan';
+    }
+    return 'minimalis';
+  }
 
-    return '<div class="simadu-dom-cover" style="background:linear-gradient(165deg,' + escHtml(bgColor) + ' 0%,#0b1324 100%);color:#fff;">' +
-      sparks +
-      '<div style="font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:' + escHtml(accentColor) + ';font-weight:700;">' + escHtml(catLabel) + '</div>' +
-      '<div>' +
-        '<div style="font-size:18px;font-weight:800;line-height:1.25;color:#fff;">' + escHtml(titleText) + '</div>' +
-        (subText ? '<div style="font-size:12px;color:#e2e8f0;margin-top:4px;">' + escHtml(subText) + '</div>' : '') +
-        (orgText ? '<div style="font-size:11px;color:' + escHtml(accentColor) + ';margin-top:3px;">' + escHtml(orgText) + '</div>' : '') +
+  function simaduBuildDynamicCardCover(themeObj, merged, titleText, themeLabel, catLabel, escHtml) {
+    var jenis = deteksiJenisTema(themeObj, merged, catLabel);
+    var subText = merged.subtitle || merged.couple || (themeObj && themeObj.subtitle) || '';
+    var fotoSrc = merged.coverPhoto || merged.bg1 || (themeObj && (themeObj.coverPhoto || themeObj.bg1)) || '';
+    var customBg = merged.bg || (themeObj && themeObj.bg) || '';
+    var customAccent = merged.accent || (themeObj && themeObj.accent) || '';
+
+    var mediaEl = fotoSrc
+      ? '<img class="cover-foto-tema" src="' + escHtml(fotoSrc) + '" alt="' + escHtml(titleText) + '" />'
+      : '<div class="cover-lencana-kosong">' + escHtml(catLabel || 'Tema') + '</div>';
+
+    var customBgStyle = customBg
+      ? ' style="background:linear-gradient(135deg,' + escHtml(customBg) + ',#0f172a);"'
+      : '';
+
+    return '<div class="kartu-undangan-mini" data-tema="' + escHtml(jenis) + '">' +
+      '<div class="cover-kartu-mini kartu-animasi-masuk"' + customBgStyle + '>' +
+        mediaEl +
+        '<div style="font-size:16px;font-weight:800;line-height:1.25;">' + escHtml(titleText) + '</div>' +
+        (subText ? '<div style="font-size:12px;opacity:.92;margin-top:4px;' + (customAccent ? 'color:' + escHtml(customAccent) + ';' : '') + '">' + escHtml(subText) + '</div>' : '') +
+        '<div style="font-size:10px;opacity:.85;margin-top:8px;">Tema: ' + escHtml(themeLabel) + '</div>' +
       '</div>' +
-      '<div style="font-size:10px;color:#cbd5e1;border-top:1px solid rgba(255,255,255,.18);padding-top:6px;width:85%;">' + escHtml(themeLabel) + '</div>' +
     '</div>';
   }
 
@@ -2326,7 +2335,7 @@ window.copyPublicUrl = function () {
       var argLiteral = JSON.stringify(slug).replace(/"/g, '&quot;');
 
       return '<article class="simadu-inv-card">' +
-        simaduRenderThemeDomCover(themeObj, merged, titleText, themeLabel, catLabel, escHtml) +
+        simaduBuildDynamicCardCover(themeObj, merged, titleText, themeLabel, catLabel, escHtml) +
         '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
           '<div>' +
             '<h3 style="margin:0 0 4px;font-size:16px;font-weight:700;">' + escHtml(titleText) + '</h3>' +
