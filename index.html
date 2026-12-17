@@ -1942,10 +1942,23 @@ window.copyPublicUrl = function () {
 
 
 
+
+
 <script id="simadu-undanganku-addon">
 (function () {
-  if (window.__SIMADU_UNDANGANKU_V3__) return;
-  window.__SIMADU_UNDANGANKU_V3__ = true;
+  if (window.__SIMADU_UNDANGANKU_V4__) return;
+  window.__SIMADU_UNDANGANKU_V4__ = true;
+
+  var st = document.createElement('style');
+  st.id = 'simadu-undanganku-compact-css';
+  st.textContent = [
+    '#myInvitesBox .simadu-inv-card { border:1px solid #e2e8f0; border-radius:12px; overflow:hidden; background:#fff; margin-bottom:12px; box-shadow:0 2px 6px rgba(15,23,42,.04); }',
+    '#myInvitesBox .simadu-inv-cover { position:relative !important; width:100% !important; height:128px !important; min-height:128px !important; max-height:128px !important; overflow:hidden !important; background:#0f172a; }',
+    '#myInvitesBox .simadu-inv-scaler { position:relative !important; width:100% !important; height:128px !important; min-height:128px !important; transform:none !important; overflow:hidden !important; }',
+    '#myInvitesBox .simadu-inv-iframe { width:390px !important; height:420px !important; border:0 !important; transform:scale(0.32) !important; transform-origin:top left !important; pointer-events:none; display:block; background:#fff; }',
+    '#myInvitesBox .simadu-inv-fallback { width:100%; height:128px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:10px 14px; color:#fff; background:linear-gradient(135deg,#0c4a6e,#0369a1); }'
+  ].join('\n');
+  document.head.appendChild(st);
 
   window.normalizeInviteSlug = function (rawSlug) {
     var s = String(rawSlug || '').trim();
@@ -2242,14 +2255,20 @@ window.copyPublicUrl = function () {
         previewSrcDoc = '';
       }
 
+      var hasHtmlPreview = typeof previewSrcDoc === 'string' && previewSrcDoc.trim().length > 40;
+      var coverVisualHtml = hasHtmlPreview
+        ? '<iframe class="simadu-inv-iframe" srcdoc="' + escHtml(previewSrcDoc) + '" loading="lazy"></iframe>'
+        : '<div class="simadu-inv-fallback">' +
+            '<div style="font-size:10px;letter-spacing:1px;text-transform:uppercase;opacity:.85;">' + escHtml(catLabel) + '</div>' +
+            '<div style="font-size:14px;font-weight:700;margin:3px 0;">' + escHtml(titleText) + '</div>' +
+            '<div style="font-size:11px;opacity:.9;">Tema: ' + escHtml(themeLabel) + '</div>' +
+          '</div>';
+
       var argLiteral = JSON.stringify(slug).replace(/"/g, '&quot;');
 
-      // Bingkai cover ringkas setinggi 196px agar proporsional seperti cover katalog
-      return '<article class="card" style="border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#fff;margin-bottom:14px;box-shadow:0 2px 8px rgba(15,23,42,.04);">' +
-        '<div class="cover-stage" data-code="' + escHtml(mergedData.themeCode) + '" style="position:relative;width:100%;height:196px;overflow:hidden;background:#0f172a;">' +
-          '<div class="cover-scaler" style="width:390px;height:560px;transform:scale(0.35);transform-origin:top left;pointer-events:none;">' +
-            '<iframe srcdoc="' + escHtml(previewSrcDoc) + '" style="width:390px;height:560px;border:0;background:#fff;display:block;" loading="lazy"></iframe>' +
-          '</div>' +
+      return '<article class="simadu-inv-card">' +
+        '<div class="simadu-inv-cover" data-code="' + escHtml(mergedData.themeCode) + '">' +
+          '<div class="simadu-inv-scaler">' + coverVisualHtml + '</div>' +
         '</div>' +
         '<div class="card-body" style="padding:12px;">' +
           '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:5px;">' +
@@ -2272,19 +2291,6 @@ window.copyPublicUrl = function () {
         '</div>' +
       '</article>';
     }).join('');
-
-    try {
-      var stages = box.querySelectorAll('.cover-stage');
-      stages.forEach(function (st) {
-        var sc = st.querySelector('.cover-scaler');
-        if (sc && st.clientWidth > 0) {
-          var targetH = Math.min(205, Math.max(165, Math.round(st.clientWidth * 0.56)));
-          var ratio = st.clientWidth / 390;
-          sc.style.transform = 'scale(' + ratio + ')';
-          st.style.height = targetH + 'px';
-        }
-      });
-    } catch (_e) {}
   }
 
   window.renderMyInvites = simaduRenderMyInvitesImpl;
