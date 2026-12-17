@@ -1962,23 +1962,25 @@ window.copyPublicUrl = function () {
 
 
 
+
+
 <script id="simadu-undanganku-addon">
 (function () {
-  if (window.__SIMADU_UNDANGANKU_V13__) return;
-  window.__SIMADU_UNDANGANKU_V13__ = true;
+  if (window.__SIMADU_UNDANGANKU_V14__) return;
+  window.__SIMADU_UNDANGANKU_V14__ = true;
 
-  ['simadu-undanganku-compact-css', 'simadu-undanganku-catalog-css', 'simadu-undanganku-theme-cover-css', 'simadu-undanganku-live-cover-css', 'simadu-undanganku-catalog-exact-css', 'simadu-undanganku-hybrid-cover-css', 'simadu-undanganku-cover-final-css', 'simadu-undanganku-real-theme-css'].forEach(function (id) {
+  ['simadu-undanganku-compact-css', 'simadu-undanganku-catalog-css', 'simadu-undanganku-theme-cover-css', 'simadu-undanganku-live-cover-css', 'simadu-undanganku-catalog-exact-css', 'simadu-undanganku-hybrid-cover-css', 'simadu-undanganku-cover-final-css', 'simadu-undanganku-real-theme-css', 'simadu-undanganku-buildhtml-sync-css'].forEach(function (id) {
     var old = document.getElementById(id);
     if (old && old.parentNode) old.parentNode.removeChild(old);
   });
 
   var st = document.createElement('style');
-  st.id = 'simadu-undanganku-buildhtml-sync-css';
+  st.id = 'simadu-undanganku-full-cover-css';
   st.textContent = [
     '#myInvitesBox .simadu-inv-card { border:1px solid #e2e8f0; border-radius:14px; overflow:hidden; background:#fff; margin-bottom:16px; box-shadow:0 2px 10px rgba(15,23,42,.05); padding:12px; }',
-    '#myInvitesBox .simadu-real-cover-box { position:relative !important; width:100% !important; height:220px !important; border-radius:12px; overflow:hidden !important; border:1px solid #cbd5e1; background:#0c4a6e; margin-bottom:12px; }',
-    '#myInvitesBox .simadu-real-cover-scaler { position:relative !important; width:390px !important; height:640px !important; transform-origin:top left !important; pointer-events:none; }',
-    '#myInvitesBox .simadu-real-cover-iframe { width:390px !important; height:640px !important; border:0 !important; display:block; background:transparent; }'
+    '#myInvitesBox .simadu-real-cover-box { position:relative !important; width:100% !important; height:270px !important; border-radius:12px; overflow:hidden !important; border:1px solid #cbd5e1; background:#0f172a; margin-bottom:12px; }',
+    '#myInvitesBox .simadu-real-cover-scaler { position:relative !important; width:390px !important; height:420px !important; transform-origin:top left !important; pointer-events:none; }',
+    '#myInvitesBox .simadu-real-cover-iframe { width:390px !important; height:420px !important; border:0 !important; display:block; background:#fff; }'
   ].join('\n');
   document.head.appendChild(st);
 
@@ -2335,6 +2337,7 @@ window.copyPublicUrl = function () {
         if (boxEl && scalerEl && boxEl.clientWidth > 0) {
           var ratio = boxEl.clientWidth / 390;
           scalerEl.style.transform = 'scale(' + ratio + ')';
+          boxEl.style.height = Math.min(285, Math.max(220, Math.round(340 * ratio))) + 'px';
         }
         if (fr && typeof buildHtml === 'function') {
           var htmlCode = buildHtml(item.payload, { coverOnly: false, catalogPreview: true });
