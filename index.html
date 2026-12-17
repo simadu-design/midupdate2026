@@ -403,31 +403,27 @@ body {
   setTimeout(showSmoothOnce, 450);
 })();
 </script>
+
 <style id="simadu-undanganku-edit-css">
-.simadu-inv-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.simadu-btn-edit-inv {
+.simadu-edit-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 6px 12px;
+  margin-right: 6px;
   border-radius: 8px;
-  border: 1px solid #1e6fa8;
+  border: 1px solid #0e7490;
   background: #ffffff;
-  color: #155a8a;
-  font-weight: 600;
+  color: #0e7490;
+  font-weight: 700;
   font-size: 12.5px;
   line-height: 1.2;
   cursor: pointer;
   text-decoration: none;
+  white-space: nowrap;
 }
-.simadu-btn-edit-inv:hover,
-.simadu-btn-edit-inv:active {
-  background: #eef6fc;
+.simadu-edit-pill:active {
+  background: #ecfeff;
 }
 </style>
 </head>
@@ -1022,137 +1018,235 @@ body {
             .replace(/\{\{bg_2\}\}/g, data.bg2 || '')
             .replace(/\{\{bg_3\}\}/g, data.bg3 || '');
           if (ytUrl && !/\{\{(?:youtube|link_youtube)\}\}/.test(data.html)) {
-            if (/<\/body>/i.test(custom)) custom = custom.replace(/<\/body>/i, ytBlock + '<script id="simadu-undanganku-edit-js">
+            if (/<\/body>/i.test(custom)) custom = custom.replace(/<\/body>/i, ytBlock + '
+<script id="simadu-undanganku-edit-js">
 (function () {
-  if (window.__SIMADU_UNDANGANKU_EDIT_V1__) return;
-  window.__SIMADU_UNDANGANKU_EDIT_V1__ = true;
+  if (window.__SIMADU_UNDANGANKU_EDIT_V3__) return;
+  window.__SIMADU_UNDANGANKU_EDIT_V3__ = true;
 
-  function findInviteDataBySlug(slug) {
-    if (!slug) return null;
-    var cleanSlug = String(slug).replace(/^\/+/, '').trim();
+  var REGISTRY_BY_SLUG = {};
 
-    // Cari di array/objek global umum jika tersedia
-    var candidates = [
-      window.invites, window.myInvites, window.userInvites,
-      window.allInvites, window.undanganList, window.dataUndangan
-    ];
-    for (var i = 0; i < candidates.length; i++) {
-      var arr = candidates[i];
-      if (Array.isArray(arr)) {
-        for (var j = 0; j < arr.length; j++) {
-          var item = arr[j];
-          if (!item) continue;
-          var s = String(item.slug || item.id || item.code || item.url || '').replace(/^\/+/, '');
-          if (s === cleanSlug || s.endsWith('/' + cleanSlug) || s.includes(cleanSlug)) {
-            return item;
-          }
-        }
-      } else if (arr && typeof arr === 'object') {
-        if (arr[cleanSlug]) return arr[cleanSlug];
-        if (arr['/' + cleanSlug]) return arr['/' + cleanSlug];
+  function normalizeSlug(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return '';
+    try {
+      if (s.indexOf('http://') === 0 || s.indexOf('https://') === 0 || s.indexOf('?') === 0 || s.indexOf('/') === 0) {
+        var u = new URL(s, window.location.origin);
+        var q = u.searchParams.get('u') || u.searchParams.get('slug') || u.searchParams.get('id');
+        if (q) s = q;
+        else s = u.pathname;
       }
+    } catch (_e) {}
+    return String(s).replace(/^\/+|\/+$/g, '').trim();
+  }
+
+  function scanObjectForSlug(obj, targetSlug, seen) {
+    if (!obj || typeof obj !== 'object') return null;
+    if (!seen) seen = new Set();
+    if (seen.has(obj)) return null;
+    seen.add(obj);
+
+    var candSlug = normalizeSlug(obj.slug || obj.invite_slug || obj.custom_slug || obj.id || obj.code || '');
+    if (targetSlug && candSlug && (candSlug === targetSlug || candSlug.endsWith('/' + targetSlug))) {
+      return obj;
     }
 
-    // Cari di localStorage
+    if (Array.isArray(obj)) {
+      for (var i = 0; i < obj.length; i++) {
+        var res = scanObjectForSlug(obj[i], targetSlug, seen);
+        if (res) return res;
+      }
+    } else {
+      var keys = Object.keys(obj);
+      for (var k = 0; k < keys.length; k++) {
+        var v = obj[keys[k]];
+        if (v && typeof v === 'object') {
+          var res2 = scanObjectForSlug(v, targetSlug, seen);
+          if (res2) return res2;
+        }
+      }
+    }
+    return null;
+  }
+
+  function findRealInviteRecord(slug) {
+    var cleanSlug = normalizeSlug(slug);
+    if (cleanSlug && REGISTRY_BY_SLUG[cleanSlug]) {
+      return REGISTRY_BY_SLUG[cleanSlug];
+    }
+
+    // 1. Cek variabel global umum di window
+    var globals = [
+      window.invites, window.myInvites, window.userInvites, window.allInvites,
+      window.undanganList, window.dataUndangan, window.savedInvites,
+      window.DB, window.db, window.state, window.appState
+    ];
+    for (var g = 0; g < globals.length; g++) {
+      var hit = scanObjectForSlug(globals[g], cleanSlug, new Set());
+      if (hit) return hit;
+    }
+
+    // 2. Cek seluruh localStorage
     try {
-      for (var k = 0; k < localStorage.length; k++) {
-        var key = localStorage.key(k);
+      for (var i = 0; i < localStorage.length; i++) {
+        var key = localStorage.key(i);
         if (!key) continue;
         var raw = localStorage.getItem(key);
-        if (!raw || raw.indexOf(cleanSlug) === -1) continue;
+        if (!raw || (cleanSlug && raw.indexOf(cleanSlug) === -1)) continue;
         try {
           var parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) {
-            var found = parsed.find(function (x) {
-              if (!x || typeof x !== 'object') return false;
-              var s = String(x.slug || x.id || x.code || '').replace(/^\/+/, '');
-              return s === cleanSlug || JSON.stringify(x).includes(cleanSlug);
-            });
-            if (found) return found;
-          } else if (parsed && typeof parsed === 'object') {
-            if (parsed[cleanSlug]) return parsed[cleanSlug];
-            var pSlug = String(parsed.slug || parsed.id || '').replace(/^\/+/, '');
-            if (pSlug === cleanSlug || JSON.stringify(parsed).includes(cleanSlug)) {
-              return parsed;
-            }
-          }
+          var found = scanObjectForSlug(parsed, cleanSlug, new Set());
+          if (found) return found;
         } catch (_e) {}
       }
     } catch (_e) {}
 
-    return { slug: cleanSlug };
+    // 3. Cek sessionStorage
+    try {
+      for (var j = 0; j < sessionStorage.length; j++) {
+        var skey = sessionStorage.key(j);
+        if (!skey) continue;
+        var sraw = sessionStorage.getItem(skey);
+        if (!sraw || (cleanSlug && sraw.indexOf(cleanSlug) === -1)) continue;
+        try {
+          var sparsed = JSON.parse(sraw);
+          var sfound = scanObjectForSlug(sparsed, cleanSlug, new Set());
+          if (sfound) return sfound;
+        } catch (_e) {}
+      }
+    } catch (_e) {}
+
+    return cleanSlug ? { slug: cleanSlug } : null;
   }
 
-  function populateEditorFromInvite(inviteObj, slug) {
-    var cleanSlug = String(slug || (inviteObj && (inviteObj.slug || inviteObj.id)) || '').replace(/^\/+/, '').trim();
-    var payload = Object.assign({}, inviteObj || {}, { slug: cleanSlug });
+  function flattenRecord(obj, prefix, out) {
+    if (!out) out = {};
+    if (!obj || typeof obj !== 'object') return out;
+    var keys = Object.keys(obj);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      var val = obj[k];
+      var fullKey = prefix ? (prefix + '.' + k) : k;
+      if (val !== null && typeof val === 'object' && !Array.isArray(val)) {
+        flattenRecord(val, fullKey, out);
+      } else if (val !== undefined && val !== null && typeof val !== 'function') {
+        out[k.toLowerCase()] = val;
+        out[fullKey.toLowerCase()] = val;
+      }
+    }
+    return out;
+  }
 
-    // Simpan ke variabel/key state editor yang umum dipakai aplikasi
-    try { window.editingSlug = cleanSlug; } catch (_e) {}
-    try { window.activeInviteSlug = cleanSlug; } catch (_e) {}
-    try { window.currentEditInvite = payload; } catch (_e) {}
-    try { window.draftInvite = payload; } catch (_e) {}
+  function fillEditorWithInviteData(record, fallbackSlug) {
+    var cleanSlug = normalizeSlug(
+      fallbackSlug ||
+      (record && (record.slug || record.invite_slug || record.custom_slug || record.id)) ||
+      ''
+    );
+    var baseObj = Object.assign({}, record || {});
+    if (cleanSlug && !baseObj.slug) baseObj.slug = cleanSlug;
+
+    try {
+      window.editingSlug = cleanSlug;
+      window.activeInviteSlug = cleanSlug;
+      window.currentInvite = baseObj;
+      window.currentEditInvite = baseObj;
+      window.draftInvite = baseObj;
+      if (baseObj.theme || baseObj.tema || baseObj.template || baseObj.themeId) {
+        window.selectedTheme = baseObj.theme || baseObj.tema || baseObj.template || baseObj.themeId;
+      }
+    } catch (_e) {}
 
     try {
       localStorage.setItem('SIMADU_EDIT_SLUG', cleanSlug);
       localStorage.setItem('simadu_edit_slug', cleanSlug);
-      localStorage.setItem('SIMADU_ACTIVE_EDIT_INVITE', JSON.stringify(payload));
-      localStorage.setItem('simadu_active_edit_invite', JSON.stringify(payload));
+      localStorage.setItem('SIMADU_ACTIVE_EDIT_INVITE', JSON.stringify(baseObj));
+      localStorage.setItem('simadu_active_edit_invite', JSON.stringify(baseObj));
     } catch (_e) {}
 
-    // Isi input di dalam panel editor jika field-nya ada
-    var editorRoot = document.getElementById('editor') || document.querySelector('[data-panel="editor"]') || document;
-    var mapKeys = [
-      ['slug', ['slug', 'inviteSlug', 'editSlug', 'linkSlug', 'customSlug']],
-      ['title', ['title', 'judul', 'acara', 'eventName', 'namaAcara', 'heading', 'nama']],
-      ['date', ['date', 'tanggal', 'tgl', 'eventDate', 'waktu']],
-      ['location', ['location', 'lokasi', 'tempat', 'alamat', 'venue']],
-      ['host', ['host', 'keluarga', 'pengundang', 'penyelenggara', 'name']],
-      ['notes', ['notes', 'catatan', 'deskripsi', 'keterangan', 'pesan', 'quote']]
-    ];
+    var flat = flattenRecord(baseObj, '', {});
+    var editorSec = document.getElementById('editor') || document.querySelector('[data-panel="editor"]') || document;
 
-    mapKeys.forEach(function (pair) {
-      var prop = pair[0];
-      var aliases = pair[1];
-      var val = payload[prop] || payload[prop.toUpperCase()];
-      if (val === undefined) {
+    var aliasMap = {
+      slug: ['slug', 'invite_slug', 'custom_slug', 'editslug', 'linkslug', 'urlslug'],
+      title: ['title', 'judul', 'acara', 'nama_acara', 'namaacara', 'event_title', 'eventname', 'heading', 'nama', 'mempelai', 'pengantin'],
+      date: ['date', 'tanggal', 'tgl', 'event_date', 'eventdate', 'waktu', 'hari', 'jam'],
+      location: ['location', 'lokasi', 'tempat', 'alamat', 'venue', 'gedung', 'maps', 'map_url'],
+      host: ['host', 'keluarga', 'pengundang', 'penyelenggara', 'orang_tua', 'ortu'],
+      notes: ['notes', 'catatan', 'deskripsi', 'keterangan', 'pesan', 'quote', 'salam', 'turut_mengundang', 'turutmengundang'],
+      youtube: ['youtube', 'yt', 'music', 'musik', 'music_url', 'musicurl', 'youtube_url', 'song', 'audio'],
+      theme: ['theme', 'tema', 'template', 'theme_id', 'themeid', 'kategori']
+    };
+
+    var inputs = editorSec.querySelectorAll('input, textarea, select');
+    inputs.forEach(function (el) {
+      if (el.type === 'file' || el.type === 'button' || el.type === 'submit') return;
+      var ident = [
+        el.id || '',
+        el.name || '',
+        el.getAttribute('data-field') || '',
+        el.getAttribute('placeholder') || ''
+      ].join(' ').toLowerCase();
+
+      var matchedVal = undefined;
+      Object.keys(aliasMap).some(function (canon) {
+        var aliases = aliasMap[canon];
+        var hitAlias = aliases.some(function (al) {
+          return ident.indexOf(al.replace(/_/g, '')) !== -1 || ident.indexOf(al) !== -1;
+        });
+        if (!hitAlias) return false;
+
+        if (canon === 'slug' && cleanSlug) {
+          matchedVal = cleanSlug;
+          return true;
+        }
         for (var a = 0; a < aliases.length; a++) {
-          if (payload[aliases[a]] !== undefined && payload[aliases[a]] !== null) {
-            val = payload[aliases[a]];
-            break;
+          var key = aliases[a].toLowerCase();
+          if (flat[key] !== undefined && flat[key] !== '') {
+            matchedVal = flat[key];
+            return true;
           }
         }
-      }
-      if (val === undefined || val === null) return;
-
-      aliases.forEach(function (alias) {
-        var el = editorRoot.querySelector(
-          'input[name*="' + alias + '" i], textarea[name*="' + alias + '" i], ' +
-          'input[id*="' + alias + '" i], textarea[id*="' + alias + '" i], ' +
-          'input[data-field*="' + alias + '" i], textarea[data-field*="' + alias + '" i]'
-        );
-        if (el && typeof el.value === 'string') {
-          el.value = String(val);
-          el.dispatchEvent(new Event('input', { bubbles: true }));
-          el.dispatchEvent(new Event('change', { bubbles: true }));
-        }
+        return false;
       });
+
+      if (matchedVal !== undefined && matchedVal !== null) {
+        var strVal = Array.isArray(matchedVal) ? matchedVal.join(', ') : (
+          typeof matchedVal === 'object' ? JSON.stringify(matchedVal) : String(matchedVal)
+        );
+        if (el.tagName === 'SELECT') {
+          var opts = Array.from(el.options || []);
+          var foundOpt = opts.find(function (o) {
+            return o.value === strVal || o.textContent.trim().toLowerCase() === strVal.toLowerCase();
+          });
+          if (foundOpt) el.value = foundOpt.value;
+        } else {
+          el.value = strVal;
+        }
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
     });
 
-    // Panggil fungsi loader editor jika tersedia
-    ['loadEditorForm', 'fillEditorForm', 'openEditorForInvite', 'editInviteBySlug', 'renderEditor'].forEach(function (fnName) {
-      if (typeof window[fnName] === 'function') {
-        try { window[fnName](payload, cleanSlug); } catch (_e) {
-          try { window[fnName](cleanSlug); } catch (_e2) {}
+    // Panggil fungsi pemuat data editor bawaan jika tersedia
+    ['loadEditorForm', 'fillEditorForm', 'openEditorForInvite', 'editInviteBySlug', 'renderEditor', 'updatePreview'].forEach(function (fn) {
+      if (typeof window[fn] === 'function') {
+        try { window[fn](baseObj, cleanSlug); } catch (_e) {
+          try { window[fn](cleanSlug); } catch (_e2) {
+            try { window[fn](); } catch (_e3) {}
+          }
         }
       }
     });
   }
 
-  window.simaduEditInvite = function (slug) {
-    var cleanSlug = String(slug || '').replace(/^\/+/, '').trim();
-    var invData = findInviteDataBySlug(cleanSlug);
-    populateEditorFromInvite(invData, cleanSlug);
+  window.simaduOpenRealInviteEditor = function (slug, explicitRecord) {
+    var cleanSlug = normalizeSlug(slug || (explicitRecord && (explicitRecord.slug || explicitRecord.id)) || '');
+    var rec = explicitRecord || findRealInviteRecord(cleanSlug);
+    if (cleanSlug && rec && typeof rec === 'object') {
+      REGISTRY_BY_SLUG[cleanSlug] = rec;
+    }
+    fillEditorWithInviteData(rec, cleanSlug);
 
     if (typeof window.panel === 'function') {
       window.panel('editor');
@@ -1163,86 +1257,83 @@ body {
         sec.classList.toggle('active', sec.id === 'editor');
       });
     }
+
+    setTimeout(function () {
+      fillEditorWithInviteData(rec, cleanSlug);
+    }, 60);
   };
 
-  function injectEditButtons() {
-    var container = document.getElementById('undanganku') || document.querySelector('[data-panel="undanganku"]') || document.body;
-    if (!container) return;
+  function extractSlugFromCard(card, bukaBtn) {
+    var text = card ? (card.textContent || '') : '';
+    var m1 = text.match(/\(\s*\/([a-zA-Z0-9._-]+)\s*\)/);
+    if (m1 && m1[1]) return normalizeSlug(m1[1]);
+    var m2 = text.match(/\/([a-zA-Z0-9._-]+-[a-zA-Z0-9._-]+)/);
+    if (m2 && m2[1]) return normalizeSlug(m2[1]);
+    if (bukaBtn) {
+      var href = bukaBtn.getAttribute('href') || bukaBtn.getAttribute('data-slug') || '';
+      var s = normalizeSlug(href);
+      if (s && s.indexOf('index.html') === -1) return s;
+    }
+    return '';
+  }
 
-    // Cari semua tombol/link "Buka Link" di area UndanganKu
-    var allEls = container.querySelectorAll('a, button');
-    allEls.forEach(function (btn) {
-      if (btn.dataset.simaduEditWired === '1') return;
-      var txt = (btn.textContent || '').trim().toLowerCase();
-      if (txt !== 'buka link' && !txt.includes('buka link')) return;
+  function injectEditButtonsIntoUndanganKu() {
+    var sec = document.getElementById('undanganku') || document.body;
+    if (!sec) return;
 
-      btn.dataset.simaduEditWired = '1';
+    var btns = sec.querySelectorAll('a, button');
+    btns.forEach(function (btn) {
+      if (btn.classList.contains('simadu-edit-pill')) return;
+      var txt = (btn.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      if (!txt.includes('buka') && !txt.includes('link')) return;
 
-      // Ekstrak slug dari teks kartu/baris induknya (contoh: (/blue-gold-mjl-765))
-      var row = btn.closest('.card, .item, .invite-item, .row, li, div') || btn.parentElement;
-      var rowText = row ? (row.textContent || '') : '';
-      var slugMatch = rowText.match(/\(\s*\/?([a-zA-Z0-9._-]+)\s*\)/);
-      var slug = '';
-      if (slugMatch && slugMatch[1] && slugMatch[1].toLowerCase() !== 'buka') {
-        slug = slugMatch[1];
-      } else if (btn.href) {
-        try {
-          var u = new URL(btn.href, window.location.origin);
-          slug = u.searchParams.get('u') || u.pathname.replace(/^\/+/, '');
-        } catch (_e) {}
-      }
+      var parent = btn.parentElement;
+      if (!parent || parent.querySelector('.simadu-edit-pill')) return;
 
-      if (!slug) return;
+      var card = btn.closest('div, li, article') || parent;
+      var slug = extractSlugFromCard(card, btn) || extractSlugFromCard(sec, btn);
 
       var editBtn = document.createElement('button');
       editBtn.type = 'button';
-      editBtn.className = 'simadu-btn-edit-inv';
+      editBtn.className = 'simadu-edit-pill';
       editBtn.textContent = 'Edit';
-      editBtn.setAttribute('aria-label', 'Edit undangan ' + slug);
       editBtn.addEventListener('click', function (ev) {
         ev.preventDefault();
         ev.stopPropagation();
-        window.simaduEditInvite(slug);
+        window.simaduOpenRealInviteEditor(slug);
       });
 
-      if (btn.parentElement && !btn.parentElement.querySelector('.simadu-btn-edit-inv[data-for="' + slug + '"]')) {
-        editBtn.setAttribute('data-for', slug);
-        btn.parentElement.insertBefore(editBtn, btn);
-      }
+      parent.insertBefore(editBtn, btn);
     });
   }
 
-  // Bungkus renderMyInvites jika ada agar tombol Edit selalu muncul saat daftar dirender ulang
-  function hookRenderMyInvites() {
-    if (typeof window.renderMyInvites === 'function' && !window.renderMyInvites.__simaduEditHooked) {
-      var origRender = window.renderMyInvites;
+  ['renderMyInvites', 'drawMyInvites', 'renderUndanganku', 'panel'].forEach(function (fnName) {
+    if (typeof window[fnName] === 'function' && !window[fnName].__simaduV3Hooked) {
+      var orig = window[fnName];
       var wrapped = function () {
-        var res = origRender.apply(this, arguments);
-        setTimeout(injectEditButtons, 0);
-        return res;
+        var r = orig.apply(this, arguments);
+        injectEditButtonsIntoUndanganKu();
+        setTimeout(injectEditButtonsIntoUndanganKu, 40);
+        return r;
       };
-      wrapped.__simaduEditHooked = true;
-      window.renderMyInvites = wrapped;
+      wrapped.__simaduV3Hooked = true;
+      window[fnName] = wrapped;
     }
-  }
-
-  function initEditFeature() {
-    hookRenderMyInvites();
-    injectEditButtons();
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initEditFeature, { once: true });
-  } else {
-    initEditFeature();
-  }
-  window.addEventListener('load', initEditFeature, { once: true });
-
-  var observer = new MutationObserver(function () {
-    hookRenderMyInvites();
-    injectEditButtons();
   });
-  observer.observe(document.documentElement || document.body, { childList: true, subtree: true });
+
+  injectEditButtonsIntoUndanganKu();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', injectEditButtonsIntoUndanganKu, { once: true });
+  }
+  window.addEventListener('load', function () {
+    injectEditButtonsIntoUndanganKu();
+    setTimeout(injectEditButtonsIntoUndanganKu, 120);
+  }, { once: true });
+
+  var mo = new MutationObserver(function () {
+    injectEditButtonsIntoUndanganKu();
+  });
+  mo.observe(document.documentElement || document.body, { childList: true, subtree: true });
 })();
 </script>
 </body>');
