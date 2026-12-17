@@ -1960,23 +1960,25 @@ window.copyPublicUrl = function () {
 
 
 
+
+
 <script id="simadu-undanganku-addon">
 (function () {
-  if (window.__SIMADU_UNDANGANKU_V12__) return;
-  window.__SIMADU_UNDANGANKU_V12__ = true;
+  if (window.__SIMADU_UNDANGANKU_V13__) return;
+  window.__SIMADU_UNDANGANKU_V13__ = true;
 
-  ['simadu-undanganku-compact-css', 'simadu-undanganku-catalog-css', 'simadu-undanganku-theme-cover-css', 'simadu-undanganku-live-cover-css', 'simadu-undanganku-catalog-exact-css', 'simadu-undanganku-hybrid-cover-css', 'simadu-undanganku-cover-final-css'].forEach(function (id) {
+  ['simadu-undanganku-compact-css', 'simadu-undanganku-catalog-css', 'simadu-undanganku-theme-cover-css', 'simadu-undanganku-live-cover-css', 'simadu-undanganku-catalog-exact-css', 'simadu-undanganku-hybrid-cover-css', 'simadu-undanganku-cover-final-css', 'simadu-undanganku-real-theme-css'].forEach(function (id) {
     var old = document.getElementById(id);
     if (old && old.parentNode) old.parentNode.removeChild(old);
   });
 
   var st = document.createElement('style');
-  st.id = 'simadu-undanganku-real-theme-css';
+  st.id = 'simadu-undanganku-buildhtml-sync-css';
   st.textContent = [
     '#myInvitesBox .simadu-inv-card { border:1px solid #e2e8f0; border-radius:14px; overflow:hidden; background:#fff; margin-bottom:16px; box-shadow:0 2px 10px rgba(15,23,42,.05); padding:12px; }',
-    '#myInvitesBox .simadu-real-cover-box { position:relative !important; width:100% !important; height:220px !important; border-radius:12px; overflow:hidden !important; border:1px solid #cbd5e1; background:#0f172a; margin-bottom:12px; }',
+    '#myInvitesBox .simadu-real-cover-box { position:relative !important; width:100% !important; height:220px !important; border-radius:12px; overflow:hidden !important; border:1px solid #cbd5e1; background:#0c4a6e; margin-bottom:12px; }',
     '#myInvitesBox .simadu-real-cover-scaler { position:relative !important; width:390px !important; height:640px !important; transform-origin:top left !important; pointer-events:none; }',
-    '#myInvitesBox .simadu-real-cover-iframe { width:390px !important; height:640px !important; border:0 !important; display:block; background:#fff; }'
+    '#myInvitesBox .simadu-real-cover-iframe { width:390px !important; height:640px !important; border:0 !important; display:block; background:transparent; }'
   ].join('\n');
   document.head.appendChild(st);
 
@@ -2145,6 +2147,30 @@ window.copyPublicUrl = function () {
     };
   };
 
+  function simaduPrepareBuildHtmlData(themeObj, merged) {
+    var d = Object.assign({}, themeObj || {}, merged || {});
+    var titleVal = d.title || d.edTitle || d.name || (themeObj && (themeObj.title || themeObj.name)) || 'Acara Spesial';
+    var nameVal = d.name || d.couple || titleVal;
+    var subVal = d.subtitle || d.couple || (themeObj && themeObj.subtitle) || '';
+    var orgVal = d.org || d.penyelenggara || (themeObj && themeObj.org) || '';
+    var dateVal = d.date || d.eventDate || (themeObj && themeObj.date) || '';
+    var coverVal = d.coverPhoto || d.foto_sampul || (themeObj && themeObj.coverPhoto) || '';
+    var bg1Val = d.bg1 || (themeObj && themeObj.bg1) || '';
+
+    return Object.assign({}, d, {
+      title: titleVal,
+      name: nameVal,
+      subtitle: subVal,
+      org: orgVal,
+      date: dateVal,
+      coverPhoto: coverVal,
+      bg1: bg1Val,
+      bg: d.bg || (themeObj && themeObj.bg) || '#0C4A6E',
+      accent: d.accent || (themeObj && themeObj.accent) || '#7DD3FC',
+      html: d.html || (themeObj && themeObj.html) || ''
+    });
+  }
+
   function simaduRenderMyInvitesImpl() {
     var box = document.getElementById('myInvitesBox') ||
               document.getElementById('myInvitesList') ||
@@ -2248,31 +2274,30 @@ window.copyPublicUrl = function () {
         return cands.indexOf(String(themeCode).trim().toLowerCase()) !== -1;
       }) || themes[0] || {};
 
-      var themePayload = Object.assign(
+      var merged = Object.assign(
         {},
-        themeObj || {},
         (rawInv.data && typeof rawInv.data === 'object') ? rawInv.data : {},
         rawInv || {},
         fromMap || {},
         fromDraft || {}
       );
 
-      var titleText = themePayload.title || themePayload.edTitle || themePayload.name || themePayload.couple || ('Undangan Aktif #' + (idx + 1));
+      var titleText = merged.title || merged.edTitle || merged.name || merged.couple || ('Undangan Aktif #' + (idx + 1));
       var themeLabel = themeObj.name || themeObj.title || themeCode || 'Tema Standar';
       var catLabel = themeObj.cat || rawInv.category || 'Undangan Digital';
       var queryLink = '?u=' + encodeURIComponent(slug);
       var fullLink = window.buildInvitePublicHref(slug);
       var dur = window.formatRemainingDuration(rawInv, fromMap, fromDraft);
 
-      var boxId = 'simadu-real-box-' + idx + '-' + String(slug).replace(/[^a-zA-Z0-9_-]/g, '');
-      var scalerId = 'simadu-real-scaler-' + idx + '-' + String(slug).replace(/[^a-zA-Z0-9_-]/g, '');
-      var frameId = 'simadu-real-fr-' + idx + '-' + String(slug).replace(/[^a-zA-Z0-9_-]/g, '');
+      var boxId = 'simadu-bh-box-' + idx + '-' + String(slug).replace(/[^a-zA-Z0-9_-]/g, '');
+      var scalerId = 'simadu-bh-scaler-' + idx + '-' + String(slug).replace(/[^a-zA-Z0-9_-]/g, '');
+      var frameId = 'simadu-bh-fr-' + idx + '-' + String(slug).replace(/[^a-zA-Z0-9_-]/g, '');
 
       framesToFill.push({
         boxId: boxId,
         scalerId: scalerId,
         frameId: frameId,
-        dataObj: themePayload
+        payload: simaduPrepareBuildHtmlData(themeObj, merged)
       });
 
       var argLiteral = JSON.stringify(slug).replace(/"/g, '&quot;');
@@ -2312,8 +2337,8 @@ window.copyPublicUrl = function () {
           scalerEl.style.transform = 'scale(' + ratio + ')';
         }
         if (fr && typeof buildHtml === 'function') {
-          var htmlCode = buildHtml(item.dataObj, { coverOnly: false, catalogPreview: true });
-          if (typeof htmlCode === 'string' && htmlCode.trim().length > 40) {
+          var htmlCode = buildHtml(item.payload, { coverOnly: false, catalogPreview: true });
+          if (typeof htmlCode === 'string' && htmlCode.trim().length > 20) {
             fr.srcdoc = htmlCode;
           }
         }
