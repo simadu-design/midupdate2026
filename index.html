@@ -918,8 +918,7 @@
 
       function buildHtml(data, opts) {
         opts = opts || {};
-        const rawGuest = String(opts.guestName || 'Tamu Kehormatan').trim() || 'Tamu Kehormatan';
-  const guest = esc(rawGuest);
+        const guest = esc(opts.guestName || 'Tamu Kehormatan');
         if (data.html && data.html.trim().length > 20) {
           const ytUrl = String(data.youtube || '').trim();
           const ytEmbed = getYtEmbed(ytUrl);
@@ -1890,11 +1889,11 @@ window.copyPublicUrl = function () {
             while ((node = walker.nextNode())) {
               var txt = (node.nodeValue || '').trim();
               if (targets.indexOf(txt) !== -1) {
-                node.nodeValue = node.nodeValue.replace(txt, guest);
+                node.nodeValue = node.nodeValue.replace(txt, rawGuest);
               }
             }
           } catch (e) {}
-        });
+        }, { once: true });
       }
           fr.srcdoc = buildHtml(inv, { coverOnly: false, guestName: guest });
           let mOn = false, sOn = false, sInt = null;
