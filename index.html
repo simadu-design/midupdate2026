@@ -1572,68 +1572,66 @@ window.applyThemeFromCatalogKeepData = function (themeCode) {
   try {
     targetSlug = (sessionStorage.getItem('SIMADU_PENDING_THEME_SLUG') || localStorage.getItem('SIMADU_PENDING_THEME_SLUG') || '').trim();
   } catch (e) {}
-  if (!targetSlug) {
-    var chk = (typeof window.hasActiveInviteForSwap === 'function') ? window.hasActiveInviteForSwap() : { ok: false, slug: '' };
+  if (!targetSlug && typeof window.hasActiveInviteForSwap === 'function') {
+    var chk = window.hasActiveInviteForSwap();
     if (chk && chk.ok && chk.slug) targetSlug = chk.slug;
   }
   if (!targetSlug || !themeCode) return false;
 
   try {
-    var list = (typeof DB !== 'undefined' && Array.isArray(DB.invitations)) ? DB.invitations : [];
-    var rawMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_BY_SLUG_V1') || '{}') || {};
-    var draftMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_DRAFT_BY_SLUG_V1') || '{}') || {};
     var themes = (typeof DB !== 'undefined' && Array.isArray(DB.themes)) ? DB.themes : [];
-
     var tObj = themes.find(function (t) {
       if (!t) return false;
-      var cands = [t.code, t.id, t.slug, t.name, t.title].filter(Boolean).map(function (x) { return String(x).trim().toLowerCase(); });
-      return cands.indexOf(String(themeCode).trim().toLowerCase()) !== -1;
+      var raw = String(themeCode).trim().toLowerCase();
+      return String(t.code || '').trim().toLowerCase() === raw ||
+             String(t.id || '').trim().toLowerCase() === raw ||
+             String(t.name || '').trim().toLowerCase() === raw;
     }) || null;
 
-    var finalCode = tObj ? (tObj.code || tObj.id || tObj.slug || themeCode) : themeCode;
+    var finalCode = tObj ? (tObj.code || tObj.id || themeCode) : themeCode;
 
-    var patchRecord = function (rec) {
-      if (!rec || typeof rec !== 'object') return rec;
-      rec.slug = targetSlug;
-      rec.themeCode = finalCode;
-      rec.theme = finalCode;
-      rec.templateCode = finalCode;
-      if (tObj && tObj.cat) rec.category = tObj.cat;
-      if (!rec.data || typeof rec.data !== 'object') rec.data = {};
-      rec.data.themeCode = finalCode;
-      rec.data.theme = finalCode;
-      if (tObj && tObj.html) {
-        rec.data.html = tObj.html;
+    var applyToObj = function (item) {
+      if (!item || typeof item !== 'object') return item;
+      item.slug = targetSlug;
+      item.themeCode = finalCode;
+      item.theme = finalCode;
+      if (!item.data || typeof item.data !== 'object') item.data = {};
+      item.data.themeCode = finalCode;
+      if (tObj && typeof tObj.html === 'string' && tObj.html.trim().length > 0) {
+        item.data.html = tObj.html;
       }
-      return rec;
+      return item;
     };
 
-    var foundInList = false;
-    for (var i = 0; i < list.length; i++) {
-      if (list[i] && list[i].slug === targetSlug) {
-        list[i] = patchRecord(list[i]);
-        foundInList = true;
+    if (typeof DB !== 'undefined' && Array.isArray(DB.invitations)) {
+      var idx = DB.invitations.findIndex(function (x) { return x && x.slug === targetSlug; });
+      if (idx !== -1) {
+        DB.invitations[idx] = applyToObj(DB.invitations[idx]);
       }
     }
 
-    var baseItem = rawMap[targetSlug] || (foundInList ? list.find(function (x) { return x && x.slug === targetSlug; }) : { slug: targetSlug, title: 'Undangan Aktif' });
-    rawMap[targetSlug] = patchRecord(Object.assign({}, baseItem || {}, { slug: targetSlug }));
+    var rawMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_BY_SLUG_V1') || '{}') || {};
+    var base = rawMap[targetSlug] || ((typeof DB !== 'undefined' && Array.isArray(DB.invitations))
+      ? DB.invitations.find(function (x) { return x && x.slug === targetSlug; })
+      : null) || { slug: targetSlug, title: 'Undangan Aktif' };
+    rawMap[targetSlug] = applyToObj(Object.assign({}, base, { slug: targetSlug }));
     localStorage.setItem('SIMADU_INVITE_BY_SLUG_V1', JSON.stringify(rawMap));
 
-    if (!foundInList && Array.isArray(DB.invitations)) {
-      DB.invitations.unshift(Object.assign({}, rawMap[targetSlug]));
-    }
-
+    var draftMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_DRAFT_BY_SLUG_V1') || '{}') || {};
     draftMap[targetSlug] = Object.assign({}, draftMap[targetSlug] || {}, {
       slug: targetSlug,
       themeCode: finalCode,
       theme: finalCode
     });
-    if (tObj && tObj.html) draftMap[targetSlug].html = tObj.html;
+    if (tObj && typeof tObj.html === 'string' && tObj.html.trim().length > 0) {
+      draftMap[targetSlug].html = tObj.html;
+    }
     localStorage.setItem('SIMADU_INVITE_DRAFT_BY_SLUG_V1', JSON.stringify(draftMap));
 
-    sessionStorage.removeItem('SIMADU_PENDING_THEME_SLUG');
-    localStorage.removeItem('SIMADU_PENDING_THEME_SLUG');
+    try {
+      sessionStorage.removeItem('SIMADU_PENDING_THEME_SLUG');
+      localStorage.removeItem('SIMADU_PENDING_THEME_SLUG');
+    } catch (e) {}
 
     if (typeof saveDB === 'function') {
       try { saveDB(); } catch (e) {}
@@ -1643,41 +1641,6 @@ window.applyThemeFromCatalogKeepData = function (themeCode) {
     return false;
   }
 };
-
-document.addEventListener('click', function (ev) {
-  var pending = '';
-  try {
-    pending = (sessionStorage.getItem('SIMADU_PENDING_THEME_SLUG') || localStorage.getItem('SIMADU_PENDING_THEME_SLUG') || '').trim();
-  } catch (e) {}
-  if (!pending) return;
-
-  var el = ev.target && ev.target.closest ? ev.target.closest('button, a, [role="button"]') : null;
-  if (!el) return;
-  var txt = (el.textContent || '').trim().toLowerCase();
-  if (txt.indexOf('gunakan tema') !== -1 || txt.indexOf('pakai tema') !== -1 || txt.indexOf('pilih tema') !== -1) {
-    var codeAttr = el.getAttribute('data-theme-code') || el.getAttribute('data-code') || el.getAttribute('data-theme') || '';
-    if (!codeAttr) {
-      var card = el.closest('[data-theme-code], [data-code], [data-theme], .theme-card, .catalog-card, .item-card');
-      if (card) {
-        codeAttr = card.getAttribute('data-theme-code') || card.getAttribute('data-code') || card.getAttribute('data-theme') || '';
-        if (!codeAttr && Array.isArray(DB.themes)) {
-          var cardText = (card.textContent || '').toLowerCase();
-          var matched = DB.themes.find(function (t) {
-            var nm = String((t && (t.name || t.title || t.code)) || '').trim().toLowerCase();
-            return nm && cardText.indexOf(nm) !== -1;
-          });
-          if (matched) codeAttr = matched.code || matched.id || matched.slug || '';
-        }
-      }
-    }
-    if (codeAttr) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      window.applyThemeFromCatalogKeepData(codeAttr);
-    }
-  }
-}, true);
-
 
 window.hasActiveInviteForSwap = function () {
   try {
