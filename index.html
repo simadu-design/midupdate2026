@@ -3,8 +3,8 @@
 <head>
 <script id="simadu-preboot-guard">
 (function () {
-  if (window.__SIMADU_PREBOOT_V4__) return;
-  window.__SIMADU_PREBOOT_V4__ = true;
+  if (window.__SIMADU_PREBOOT_V5__) return;
+  window.__SIMADU_PREBOOT_V5__ = true;
 
   var STORAGE_KEY = 'SIMADU_ACTIVE_PANEL_V1';
   var VALID = { home: 1, editor: 1, undanganku: 1, profil: 1, admin: 1 };
@@ -49,7 +49,7 @@
   try { isPublicInvite = !!(new URLSearchParams(window.location.search || '').get('u')); } catch (_e) {}
 
   var bootTarget = isPublicInvite ? 'home' : readSaved();
-  var bootGuardActive = (!isPublicInvite && bootTarget !== 'home');
+  var lockUntil = (!isPublicInvite && bootTarget !== 'home') ? (Date.now() + 1800) : 0;
 
   window.__SIMADU_PANEL_STATE__ = {
     cleanId: cleanId,
@@ -58,9 +58,9 @@
     isPublicInvite: isPublicInvite,
     getBootTarget: function () { return bootTarget; },
     setBootTarget: function (v) { var c = cleanId(v); if (c) bootTarget = c; },
-    isGuardActive: function () { return bootGuardActive; },
-    releaseGuard: function () {
-      bootGuardActive = false;
+    isLocked: function () { return lockUntil > 0 && Date.now() < lockUntil; },
+    unlock: function () {
+      lockUntil = 0;
       try {
         var st = document.getElementById('simadu-preboot-css');
         if (st && st.parentNode) st.parentNode.removeChild(st);
@@ -68,17 +68,18 @@
     }
   };
 
-  if (bootGuardActive) {
+  if (!isPublicInvite && bootTarget !== 'home') {
     var st = document.createElement('style');
     st.id = 'simadu-preboot-css';
     st.textContent = '#home.panel { display: none !important; }';
     (document.head || document.documentElement).appendChild(st);
     setTimeout(function () {
-      window.__SIMADU_PANEL_STATE__.releaseGuard();
-    }, 1200);
+      window.__SIMADU_PANEL_STATE__.unlock();
+    }, 1800);
   }
 })();
 </script>
+
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
   <meta name="theme-color" content="#0284C7">
@@ -2470,30 +2471,26 @@ window.copyPublicUrl = function () {
 
 
 
+
+
 <script id="simadu-persist-panel-addon">
 (function () {
-  if (window.__SIMADU_PERSIST_PANEL_V4__) return;
-  window.__SIMADU_PERSIST_PANEL_V4__ = true;
+  if (window.__SIMADU_PERSIST_PANEL_V5__) return;
+  window.__SIMADU_PERSIST_PANEL_V5__ = true;
 
   var state = window.__SIMADU_PANEL_STATE__;
   if (!state) return;
 
-  var renderedOnce = {};
-
-  function activateOnlyPanel(targetId, forceRender) {
+  function applyPanelSilent(targetId, runRender) {
     var clean = state.cleanId(targetId) || 'home';
-    var panels = document.querySelectorAll('.panel');
-    panels.forEach(function (el) {
+    document.querySelectorAll('.panel').forEach(function (el) {
       el.classList.toggle('active', el.id === clean);
     });
-
     document.querySelectorAll('#bottomNav button, [data-nav]').forEach(function (btn) {
       var dn = state.cleanId(btn.getAttribute('data-nav') || '');
       if (dn) btn.classList.toggle('active', dn === clean);
     });
-
-    if (forceRender || !renderedOnce[clean]) {
-      renderedOnce[clean] = true;
+    if (runRender) {
       try {
         if (clean === 'home' && typeof window.drawCatalog === 'function') {
           window.drawCatalog();
@@ -2510,19 +2507,18 @@ window.copyPublicUrl = function () {
     }
   }
 
-  function installWrapper() {
-    var baseFn = (typeof window.panel === 'function' && !window.panel.__simaduV4)
+  function hookPanel() {
+    var orig = (typeof window.panel === 'function' && !window.panel.__simaduV5)
       ? window.panel
-      : ((typeof panel === 'function' && !panel.__simaduV4) ? panel : null);
-    if (!baseFn) return;
+      : ((typeof panel === 'function' && !panel.__simaduV5) ? panel : null);
+    if (!orig) return;
 
     var wrapped = function (id, opts) {
       var req = state.cleanId(id) || 'home';
       var bootTarget = state.getBootTarget();
 
-      if (state.isGuardActive() && (!opts || !opts.user) && req === 'home' && bootTarget !== 'home') {
-        activateOnlyPanel(bootTarget, false);
-        state.releaseGuard();
+      if (state.isLocked() && (!opts || !opts.userAction) && req === 'home' && bootTarget !== 'home') {
+        applyPanelSilent(bootTarget, false);
         return;
       }
 
@@ -2531,28 +2527,26 @@ window.copyPublicUrl = function () {
         state.setBootTarget(req);
       }
 
-      var out = baseFn.call(this, req);
-      activateOnlyPanel(req, true);
-      state.releaseGuard();
-      return out;
+      var ret = orig.call(this, req);
+      applyPanelSilent(req, true);
+      return ret;
     };
 
-    wrapped.__simaduV4 = true;
+    wrapped.__simaduV5 = true;
     window.panel = wrapped;
     try { panel = wrapped; } catch (_e) {}
   }
 
-  installWrapper();
+  hookPanel();
 
   document.addEventListener('click', function (ev) {
     var navEl = ev.target && ev.target.closest ? ev.target.closest('[data-nav], [onclick*="panel("]') : null;
     if (!navEl) return;
-    state.releaseGuard();
+    state.unlock();
     var dn = state.cleanId(navEl.getAttribute('data-nav'));
     if (dn) {
       state.savePanel(dn);
       state.setBootTarget(dn);
-      renderedOnce[dn] = false;
       return;
     }
     var m = String(navEl.getAttribute('onclick') || '').match(/panel\(\s*['"]([^'"]+)['"]\s*\)/i);
@@ -2561,29 +2555,29 @@ window.copyPublicUrl = function () {
       if (pid) {
         state.savePanel(pid);
         state.setBootTarget(pid);
-        renderedOnce[pid] = false;
       }
     }
   }, true);
 
-  function syncOnBoot() {
-    installWrapper();
-    if (!state.isPublicInvite) {
-      var target = state.getBootTarget();
-      if (target && target !== 'home') {
-        activateOnlyPanel(target, true);
-      }
+  function restoreNow() {
+    hookPanel();
+    if (state.isPublicInvite) return;
+    var target = state.getBootTarget();
+    if (target && target !== 'home') {
+      applyPanelSilent(target, true);
     }
-    state.releaseGuard();
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', syncOnBoot, { once: true });
+    document.addEventListener('DOMContentLoaded', restoreNow, { once: true });
   } else {
-    syncOnBoot();
+    restoreNow();
   }
   window.addEventListener('load', function () {
-    syncOnBoot();
+    restoreNow();
+    setTimeout(function () {
+      state.unlock();
+    }, 250);
   }, { once: true });
 })();
 </script>
