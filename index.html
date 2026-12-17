@@ -1,7 +1,6 @@
 <!doctype html>
 <html lang="id">
 <head>
-
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
   <meta name="theme-color" content="#0284C7">
@@ -355,10 +354,6 @@
       #floatingWaBtn svg { width: 25px; height: 25px; }
     }
   </style>
-<style id="simadu-no-panel-flicker">
-.panel { transition: none !important; animation: none !important; }
-#home.panel { display: block; opacity: 1; }
-</style>
 </head>
 <body>
   <div id="publicInvitationOverlay"></div>
@@ -371,7 +366,7 @@
   </div>
 
   <header class="top" id="appHeader">
-    <div class="brand" onclick="panel("home")">
+    <div class="brand" onclick="panel('home')">
       <span class="brand-icon"><img src="sid2.png" alt="SD" onerror="this.style.display='none';this.parentElement.innerHTML='&#9993;'"></span>
       <div>SIMADU DIGITAL INVITE<small>&amp; MENS CREATIVE</small></div>
     </div>
@@ -444,7 +439,7 @@
           <h2 style="margin:0;font:700 22px 'Playfair Display',serif;color:var(--accent-dark)">Editor Undangan Digital</h2>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button type="button" class="btn" onclick="panel("home")">&larr; Beranda</button>
+          <button type="button" class="btn" onclick="panel('home')">&larr; Beranda</button>
           <button type="button" class="btn gold" onclick="saveThemeChanges()">&#128190; Simpan ke Tema</button><button type="button" class="btn dark" onclick="saveInvite()">Simpan &amp; Link</button>
         </div>
       </div>
@@ -645,7 +640,7 @@
       <div class="panel-box">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
           <h2 style="margin:0;font-family:'Playfair Display',serif;color:var(--accent-dark)">UndanganKu</h2>
-          <button type="button" class="btn sm" onclick="panel("home")">&larr; Beranda</button>
+          <button type="button" class="btn sm" onclick="panel('home')">&larr; Beranda</button>
         </div>
         <div id="myInvitesBox"></div>
       </div>
@@ -715,7 +710,7 @@
   </footer>
 
   <nav class="bottom" id="bottomNav">
-    <button type="button" data-nav="home" class="active" onclick="panel("home")"><span>&#8962;</span>Beranda</button>
+    <button type="button" data-nav="home" class="active" onclick="panel('home')"><span>&#8962;</span>Beranda</button>
     <button type="button" data-nav="editor" onclick="panel('editor')"><span>&#9998;</span>Editor</button>
     <button type="button" data-nav="undanganku" onclick="panel('undanganku')"><span>&#9993;</span>UndanganKu</button>
     <button type="button" data-nav="profil" onclick="panel('profil')"><span>&#9817;</span>Profil</button>
@@ -951,8 +946,7 @@
             .replace(/\{\{bg_2\}\}/g, data.bg2 || '')
             .replace(/\{\{bg_3\}\}/g, data.bg3 || '');
           if (ytUrl && !/\{\{(?:youtube|link_youtube)\}\}/.test(data.html)) {
-            if (/<\/body>/i.test(custom)) custom = custom.replace(/<\/body>/i, ytBlock + '
-</body>');
+            if (/<\/body>/i.test(custom)) custom = custom.replace(/<\/body>/i, ytBlock + '</body>');
             else custom += ytBlock;
           }
           return custom;
@@ -1496,7 +1490,7 @@ window.copyPublicUrl = function () {
         DB.users.push({ phone: p, name: n, pass: pw, tier: 'Gratis (Trial 24 Jam)', maxSlots: 1 });
         saveDB(); localStorage.setItem('simadu_session_v3', p); syncAuthUI(); panel('profil');
       };
-      window.doLogout = function () { localStorage.removeItem('simadu_session_v3'); syncAuthUI(); panel("home"); };
+      window.doLogout = function () { localStorage.removeItem('simadu_session_v3'); syncAuthUI(); panel('home'); };
       window.requestVipWa = () => window.open('https://wa.me/' + DB.settings.waAdmin + '?text=' + encodeURIComponent('Halo Admin SIMADU, saya ingin aktivasi VIP / tambah slot link (' + fmtRp(DB.settings.slotPrice) + ') untuk nomor ' + getSession()), '_blank');
       function renderProfile() {
         const s = getSession();
@@ -1943,412 +1937,3 @@ window.copyPublicUrl = function () {
   </script>
 </body>
 </html>
-
-<script id="simadu-undanganku-addon">
-(function () {
-  if (window.__SIMADU_UNDANGANKU_V21__) return;
-  window.__SIMADU_UNDANGANKU_V21__ = true;
-
-  ['simadu-undanganku-compact-css', 'simadu-undanganku-catalog-css', 'simadu-undanganku-theme-cover-css', 'simadu-undanganku-live-cover-css', 'simadu-undanganku-catalog-exact-css', 'simadu-undanganku-hybrid-cover-css', 'simadu-undanganku-cover-final-css', 'simadu-undanganku-real-theme-css', 'simadu-undanganku-buildhtml-sync-css', 'simadu-undanganku-full-cover-css', 'simadu-undanganku-safe-cover-css', 'simadu-undanganku-exact-theme-css', 'simadu-undanganku-dom-cover-css', 'simadu-undanganku-dynamic-theme-css', 'simadu-undanganku-rich-svg-cover-css', 'simadu-undanganku-compact-final-css'].forEach(function (id) {
-    var old = document.getElementById(id);
-    if (old && old.parentNode) old.parentNode.removeChild(old);
-  });
-
-  var st = document.createElement('style');
-  st.id = 'simadu-undanganku-small-force-css';
-  st.textContent = [
-    '#undanganku .panel-box, #myInvitesBox { padding: 8px !important; }',
-    '#myInvitesBox .simadu-inv-card { border: 1px solid #e2e8f0 !important; border-radius: 10px !important; overflow: hidden !important; background: #fff !important; margin-bottom: 8px !important; box-shadow: 0 2px 8px rgba(15,23,42,.05) !important; padding: 8px !important; }',
-    '#myInvitesBox .kartu-undangan-mini { position: relative !important; border-radius: 8px !important; overflow: hidden !important; margin-bottom: 6px !important; border: 1px solid rgba(15,23,42,.08) !important; background: #ffffff !important; }',
-    '#myInvitesBox .cover-kartu-mini { position: relative !important; min-height: 86px !important; max-height: 96px !important; padding: 8px 10px !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; text-align: center !important; color: #ffffff !important; transition: background 0.3s ease !important; }',
-    '#myInvitesBox .cover-kartu-mini img.cover-foto-tema, #myInvitesBox .cover-art-svg { width: 38px !important; height: 38px !important; min-width: 38px !important; min-height: 38px !important; border-radius: 8px !important; margin-bottom: 4px !important; }',
-    '#myInvitesBox .cover-art-svg svg { width: 24px !important; height: 24px !important; display: block !important; }',
-    '#myInvitesBox .kartu-undangan-mini[data-tema="animasi"] .cover-kartu-mini { background: linear-gradient(135deg, #ff6b6b, #feca57) !important; }',
-    '#myInvitesBox .kartu-undangan-mini[data-tema="animasi"] .cover-foto-tema, #myInvitesBox .kartu-undangan-mini[data-tema="animasi"] .cover-art-svg { animation: simaduLompatKecil 1.8s ease-in-out infinite !important; }',
-    '#myInvitesBox .kartu-undangan-mini[data-tema="elegan"] .cover-kartu-mini { background: linear-gradient(135deg, #164e63, #0f766e) !important; }',
-    '#myInvitesBox .kartu-undangan-mini[data-tema="elegan"] .cover-foto-tema, #myInvitesBox .kartu-undangan-mini[data-tema="elegan"] .cover-art-svg { animation: simaduMengambangKecil 4s ease-in-out infinite !important; }',
-    '#myInvitesBox .kartu-undangan-mini[data-tema="minimalis"] .cover-kartu-mini { background: linear-gradient(135deg, #1e293b, #0f172a) !important; }',
-    '#myInvitesBox .kartu-undangan-mini[data-tema="minimalis"] .cover-foto-tema, #myInvitesBox .kartu-undangan-mini[data-tema="minimalis"] .cover-art-svg { animation: none !important; }',
-    '#myInvitesBox h3 { font-size: 13px !important; line-height: 1.25 !important; margin: 0 0 2px !important; }',
-    '#myInvitesBox .btn.sm { padding: 4px 8px !important; font-size: 11px !important; }',
-    '@keyframes simaduLompatKecil { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-4px) rotate(-2deg); } }',
-    '@keyframes simaduMengambangKecil { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }'
-  ].join('\n');
-  document.head.appendChild(st);
-
-  window.normalizeInviteSlug = function (rawSlug) {
-    var s = String(rawSlug || '').trim();
-    if (!s) return '';
-    try {
-      if (s.indexOf('?u=') !== -1) {
-        s = s.split('?u=')[1].split('&')[0].split('#')[0];
-      } else if (s.indexOf('://') !== -1) {
-        var u = new URL(s);
-        s = u.searchParams.get('u') || u.pathname.replace(/^\/+|\/+$/g, '').split('/').pop() || '';
-      } else {
-        s = s.replace(/^\/+|\/+$/g, '').split('/').pop() || '';
-      }
-    } catch (_e) {
-      s = s.replace(/^\/+/, '');
-    }
-    try {
-      return decodeURIComponent(s).trim();
-    } catch (_e) {
-      return s.trim();
-    }
-  };
-
-  window.buildInvitePublicHref = function (slugOrRaw) {
-    var cleanSlug = window.normalizeInviteSlug(slugOrRaw);
-    if (!cleanSlug) return '?u=';
-    try {
-      var base = window.location.origin + window.location.pathname;
-      return base + '?u=' + encodeURIComponent(cleanSlug);
-    } catch (_e) {
-      return '?u=' + encodeURIComponent(cleanSlug);
-    }
-  };
-
-  window.openInviteInEditor = function (slugOrId) {
-    try {
-      var rawMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_BY_SLUG_V1') || '{}') || {};
-      var draftMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_DRAFT_BY_SLUG_V1') || '{}') || {};
-      var list = (typeof DB !== 'undefined' && Array.isArray(DB.invitations)) ? DB.invitations : [];
-
-      var normTarget = window.normalizeInviteSlug(slugOrId);
-      var inv = list.find(function (x) {
-        if (!x) return false;
-        var s1 = window.normalizeInviteSlug(x.slug || '');
-        var s2 = String(x.id || '').trim();
-        return (normTarget && s1 === normTarget) || (String(slugOrId || '').trim() === s2);
-      }) || null;
-
-      var slug = (inv && window.normalizeInviteSlug(inv.slug)) ||
-                 (rawMap[slugOrId] && window.normalizeInviteSlug(rawMap[slugOrId].slug)) ||
-                 normTarget;
-      var rawBySlug = (slug && rawMap[slug]) ? rawMap[slug] : {};
-      var draftBySlug = (slug && draftMap[slug]) ? draftMap[slug] : {};
-
-      var merged = Object.assign(
-        {},
-        (inv && typeof inv.data === 'object') ? inv.data : {},
-        inv || {},
-        rawBySlug || {},
-        draftBySlug || {}
-      );
-
-      if (slug) {
-        merged.slug = slug;
-        draftMap[slug] = merged;
-        localStorage.setItem('SIMADU_INVITE_DRAFT_BY_SLUG_V1', JSON.stringify(draftMap));
-        localStorage.setItem('SIMADU_ACTIVE_EDIT_SLUG', slug);
-      }
-
-      if (typeof window.currentUser === 'object' && window.currentUser) {
-        window.currentUser.activeSlug = slug;
-      }
-
-      var themeCode = merged.themeCode || merged.theme || (inv && (inv.themeCode || inv.theme)) || '';
-      var setVal = function (selectors, val) {
-        if (val === undefined || val === null) return;
-        selectors.forEach(function (sel) {
-          var el = document.querySelector(sel);
-          if (el && ('value' in el)) {
-            el.value = String(val);
-            el.dispatchEvent(new Event('input', { bubbles: true }));
-            el.dispatchEvent(new Event('change', { bubbles: true }));
-          }
-        });
-      };
-
-      setVal(['#edSlug', '[name="slug"]', '[data-edit="slug"]'], merged.slug || '');
-      setVal(['#edTitle', '#edJudul', '[name="title"]', '[data-edit="title"]'], merged.title || merged.edTitle || '');
-      setVal(['#edName', '#edNama', '[name="name"]', '[data-edit="name"]'], merged.name || merged.couple || merged.groom || '');
-      setVal(['#edDate', '#edTanggal', '[name="date"]', '[data-edit="date"]'], merged.date || merged.eventDate || '');
-      setVal(['#edTime', '#edJam', '[name="time"]', '[data-edit="time"]'], merged.time || merged.eventTime || '');
-      setVal(['#edLoc', '#edLokasi', '[name="location"]', '[name="address"]', '[data-edit="location"]'], merged.location || merged.address || '');
-      setVal(['#edMusic', '#edYoutube', '[name="music"]', '[name="youtube"]', '[data-edit="music"]'], merged.music || merged.youtube || merged.ytUrl || '');
-      if (themeCode) {
-        setVal(['#edTheme', '#edThemeCode', '[name="themeCode"]', '[name="theme"]'], themeCode);
-      }
-
-      if (typeof window.panel === 'function') {
-        window.panel('editor');
-      } else if (typeof panel === 'function') {
-        panel('editor');
-      }
-    } catch (_e) {}
-  };
-
-  window.formatRemainingDuration = function (inv, rawBySlug, draftBySlug) {
-    var srcObj = Object.assign({}, inv || {}, rawBySlug || {}, draftBySlug || {});
-    var now = Date.now();
-    var expMs = 0;
-
-    var candidatesExp = [
-      srcObj.expiresAt, srcObj.expiredAt, srcObj.expAt, srcObj.validUntil, srcObj.endAt,
-      srcObj.data && srcObj.data.expiresAt, srcObj.data && srcObj.data.expiredAt
-    ];
-    for (var i = 0; i < candidatesExp.length; i++) {
-      var v = candidatesExp[i];
-      if (!v) continue;
-      var t = (typeof v === 'number') ? v : Date.parse(String(v));
-      if (!isNaN(t) && t > 0) {
-        expMs = t;
-        break;
-      }
-    }
-
-    if (!expMs) {
-      var createdRaw = srcObj.createdAt || srcObj.created_at || srcObj.startAt || srcObj.activatedAt || (srcObj.data && srcObj.data.createdAt);
-      var createdMs = createdRaw ? ((typeof createdRaw === 'number') ? createdRaw : Date.parse(String(createdRaw))) : NaN;
-      var days = Number(srcObj.vipDays || srcObj.days || srcObj.activeDays || (srcObj.plan === 'trial' ? 1 : 90)) || 90;
-      if (!isNaN(createdMs) && createdMs > 0) {
-        expMs = createdMs + days * 24 * 60 * 60 * 1000;
-      } else {
-        expMs = now + days * 24 * 60 * 60 * 1000;
-      }
-    }
-
-    var diff = expMs - now;
-    var expDateText = '';
-    try {
-      expDateText = new Date(expMs).toLocaleString('id-ID', {
-        day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
-      });
-    } catch (_e) {
-      expDateText = new Date(expMs).toISOString().slice(0, 16).replace('T', ' ');
-    }
-
-    if (diff <= 0) {
-      return {
-        expired: true,
-        badge: 'Masa aktif berakhir',
-        detail: 'Berakhir pada ' + expDateText
-      };
-    }
-
-    var totalMins = Math.floor(diff / 60000);
-    var daysLeft = Math.floor(totalMins / (60 * 24));
-    var hoursLeft = Math.floor((totalMins % (60 * 24)) / 60);
-    var minsLeft = totalMins % 60;
-
-    var sisaLabel = (daysLeft > 0 ? daysLeft + ' hari ' : '') + hoursLeft + ' jam ' + minsLeft + ' mnt lagi';
-    return {
-      expired: false,
-      badge: 'Sisa ' + sisaLabel,
-      detail: 'Aktif s/d ' + expDateText + ' (' + sisaLabel + ')'
-    };
-  };
-
-  function deteksiJenisTema(themeObj, merged, catLabel) {
-    var teks = [
-      (themeObj && themeObj.code) || '',
-      (themeObj && themeObj.name) || '',
-      merged.themeCode || '',
-      merged.theme || '',
-      catLabel || ''
-    ].join(' ').toLowerCase();
-
-    if (teks.indexOf('animasi') !== -1 || teks.indexOf('ultah') !== -1 || teks.indexOf('birthday') !== -1 || teks.indexOf('anak') !== -1) {
-      return 'animasi';
-    }
-    if (teks.indexOf('aqiqah') !== -1 || teks.indexOf('wedding') !== -1 || teks.indexOf('pernikahan') !== -1 || teks.indexOf('elegan') !== -1 || teks.indexOf('pengajian') !== -1 || teks.indexOf('majelis') !== -1) {
-      return 'elegan';
-    }
-    return 'minimalis';
-  }
-
-  function svgIlustrasiTema(jenis, accentColor) {
-    var col = accentColor || '#fde047';
-    if (jenis === 'animasi') {
-      return '<div class="cover-art-svg"><svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="24" stroke="' + col + '" stroke-width="2.5" stroke-dasharray="4 3"/><path d="M22 38c3 5 17 5 20 0" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="25" cy="26" r="3" fill="#fff"/><circle cx="39" cy="26" r="3" fill="#fff"/></svg></div>';
-    }
-    if (jenis === 'elegan') {
-      return '<div class="cover-art-svg"><svg viewBox="0 0 64 64" fill="none"><path d="M14 48V30C14 19 22 12 32 9c10 3 18 10 18 21v18H14z" stroke="' + col + '" stroke-width="2.5"/><circle cx="32" cy="30" r="7" stroke="#fff" stroke-width="2"/><path d="M32 18v4M32 38v4M22 30h4M38 30h4" stroke="' + col + '" stroke-width="2" stroke-linecap="round"/></svg></div>';
-    }
-    return '<div class="cover-art-svg"><svg viewBox="0 0 64 64" fill="none"><rect x="14" y="14" width="36" height="36" rx="10" stroke="' + col + '" stroke-width="2.4"/><path d="M23 32h18M32 23v18" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></div>';
-  }
-
-  function simaduBuildDynamicCardCover(themeObj, merged, titleText, themeLabel, catLabel, escHtml) {
-    var jenis = deteksiJenisTema(themeObj, merged, catLabel);
-    var fotoSrc = merged.coverPhoto || merged.bg1 || merged.bg2 || merged.bg3 ||
-                  (themeObj && (themeObj.coverPhoto || themeObj.bg1 || themeObj.bg2 || themeObj.bg3)) || '';
-    var customBg = merged.bg || (themeObj && themeObj.bg) || '';
-    var customAccent = merged.accent || (themeObj && themeObj.accent) || '';
-
-    var mediaEl = fotoSrc
-      ? '<img class="cover-foto-tema" src="' + escHtml(fotoSrc) + '" alt="' + escHtml(titleText) + '" />'
-      : svgIlustrasiTema(jenis, customAccent);
-
-    var customBgStyle = customBg
-      ? ' style="background:linear-gradient(145deg,' + escHtml(customBg) + ',#0b1324);"'
-      : '';
-
-    return '<div class="kartu-undangan-mini" data-tema="' + escHtml(jenis) + '">' +
-      '<div class="cover-kartu-mini"' + customBgStyle + '>' +
-        mediaEl +
-        '<div style="font-size:12px;font-weight:800;line-height:1.2;">' + escHtml(titleText) + '</div>' +
-        '<div style="font-size:9px;opacity:.85;margin-top:2px;">' + escHtml(catLabel) + ' • ' + escHtml(themeLabel) + '</div>' +
-      '</div>' +
-    '</div>';
-  }
-
-  function simaduRenderMyInvitesImpl() {
-    var box = document.getElementById('myInvitesBox') ||
-              document.getElementById('myInvitesList') ||
-              document.querySelector('#undanganku .panel-box') ||
-              document.querySelector('[data-my-invites]');
-    if (!box) return;
-
-    var escHtml = function (s) {
-      if (typeof esc === 'function') return esc(s);
-      return String(s === undefined || s === null ? '' : s)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    };
-
-    var themes = (typeof DB !== 'undefined' && Array.isArray(DB.themes)) ? DB.themes : [];
-    var allInv = (typeof DB !== 'undefined' && Array.isArray(DB.invitations)) ? DB.invitations.slice() : [];
-    var rawMap = {};
-    var draftMap = {};
-    try { rawMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_BY_SLUG_V1') || '{}') || {}; } catch (_e) {}
-    try { draftMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_DRAFT_BY_SLUG_V1') || '{}') || {}; } catch (_e) {}
-
-    var curUser = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : (window.currentUser || null);
-    var userEmail = curUser && curUser.email ? String(curUser.email).trim().toLowerCase() : '';
-    var userPhone = curUser && (curUser.phone || curUser.wa) ? String(curUser.phone || curUser.wa).replace(/\D/g, '') : '';
-    var userId = curUser && curUser.id ? String(curUser.id).trim() : '';
-
-    var mergedList = [];
-    var seenKeys = {};
-
-    var pushRecord = function (item, fallbackSlug) {
-      if (!item || typeof item !== 'object') return;
-      var slug = window.normalizeInviteSlug(item.slug || item.link || item.url || fallbackSlug || '');
-      var key = slug || String(item.id || Math.random());
-      if (seenKeys[key]) return;
-      seenKeys[key] = true;
-      mergedList.push({ rawInv: item, slug: slug });
-    };
-
-    allInv.forEach(function (inv) {
-      if (!inv) return;
-      if (userEmail || userPhone || userId) {
-        var invEmail = String(inv.userEmail || inv.ownerEmail || inv.email || '').trim().toLowerCase();
-        var invPhone = String(inv.userPhone || inv.ownerPhone || inv.phone || inv.wa || '').replace(/\D/g, '');
-        var invUserId = String(inv.userId || inv.ownerId || '').trim();
-        var match = (userEmail && invEmail && userEmail === invEmail) ||
-                    (userPhone && invPhone && userPhone === invPhone) ||
-                    (userId && invUserId && userId === invUserId) ||
-                    (!invEmail && !invPhone && !invUserId);
-        if (match) pushRecord(inv, inv.slug);
-      } else {
-        pushRecord(inv, inv.slug);
-      }
-    });
-
-    Object.keys(rawMap).forEach(function (k) {
-      var rec = rawMap[k];
-      if (!rec) return;
-      if (userEmail || userPhone || userId) {
-        var rEmail = String(rec.userEmail || rec.ownerEmail || rec.email || '').trim().toLowerCase();
-        var rPhone = String(rec.userPhone || rec.ownerPhone || rec.phone || rec.wa || '').replace(/\D/g, '');
-        var rUid = String(rec.userId || rec.ownerId || '').trim();
-        var rMatch = (userEmail && rEmail && userEmail === rEmail) ||
-                     (userPhone && rPhone && userPhone === rPhone) ||
-                     (userId && rUid && userId === rUid) ||
-                     (!rEmail && !rPhone && !rUid);
-        if (rMatch) pushRecord(rec, rec.slug || k);
-      } else {
-        pushRecord(rec, rec.slug || k);
-      }
-    });
-
-    if (mergedList.length === 0) {
-      box.innerHTML = '<div style="text-align:center;padding:12px;border:1px dashed #cbd5e1;border-radius:10px;background:#f8fafc;">' +
-        '<div style="font-weight:700;font-size:13px;margin-bottom:4px;">Belum Ada Link Undangan Aktif</div>' +
-        '<div style="font-size:11px;color:#64748b;margin-bottom:8px;">Pilih tema di Katalog untuk membuat link undangan.</div>' +
-        '<button type="button" class="btn gold sm" onclick="if(typeof window.panel===\'function\')window.panel(\'home\');else if(typeof panel===\'function\')panel(\'home\');">Lihat Katalog</button>' +
-        '</div>';
-      return;
-    }
-
-    box.innerHTML = mergedList.map(function (entry, idx) {
-      var rawInv = entry.rawInv || {};
-      var slug = entry.slug || ('undangan-' + (idx + 1));
-      var fromMap = rawMap[slug] || {};
-      var fromDraft = draftMap[slug] || {};
-
-      var themeCode = fromDraft.themeCode || fromMap.themeCode || rawInv.themeCode ||
-                        fromDraft.theme || fromMap.theme || rawInv.theme ||
-                        (rawInv.data && rawInv.data.themeCode) || '';
-
-      var themeObj = themes.find(function (t) {
-        if (!t) return false;
-        var cands = [t.code, t.id, t.slug, t.name, t.title].filter(Boolean).map(function (x) {
-          return String(x).trim().toLowerCase();
-        });
-        return cands.indexOf(String(themeCode).trim().toLowerCase()) !== -1;
-      }) || themes[0] || {};
-
-      var merged = Object.assign(
-        {},
-        (rawInv.data && typeof rawInv.data === 'object') ? rawInv.data : {},
-        rawInv || {},
-        fromMap || {},
-        fromDraft || {}
-      );
-
-      var titleText = merged.title || merged.edTitle || merged.name || merged.couple || ('Undangan Aktif #' + (idx + 1));
-      var themeLabel = themeObj.name || themeObj.title || themeCode || 'Tema Standar';
-      var catLabel = themeObj.cat || rawInv.category || 'Undangan Digital';
-
-      var queryLink = '?u=' + encodeURIComponent(slug);
-      var fullLink = window.buildInvitePublicHref(slug);
-      var dur = window.formatRemainingDuration(rawInv, fromMap, fromDraft);
-
-      var argLiteral = JSON.stringify(slug).replace(/"/g, '&quot;');
-
-      return '<article class="simadu-inv-card">' +
-        simaduBuildDynamicCardCover(themeObj, merged, titleText, themeLabel, catLabel, escHtml) +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px;">' +
-          '<h3 style="margin:0;font-size:13px;font-weight:700;">' + escHtml(titleText) + '</h3>' +
-          '<a class="btn sm" href="' + escHtml(fullLink) + '" target="_blank" rel="noopener">Buka Link</a>' +
-        '</div>' +
-        '<div style="font-size:10px;color:#475569;margin-bottom:2px;">Tema: <b>' + escHtml(themeLabel) + '</b> • ' + escHtml(catLabel) + '</div>' +
-        '<div style="font-size:10px;color:#334155;margin-bottom:4px;word-break:break-all;">Link: <a href="' + escHtml(fullLink) + '" target="_blank" rel="noopener" style="color:#0284c7;font-weight:600;text-decoration:none;">' + escHtml(queryLink) + '</a></div>' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
-          '<span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;background:' + (dur.expired ? '#fee2e2;color:#991b1b;' : '#dcfce7;color:#166534;') + '">' + escHtml(dur.badge) + '</span>' +
-          '<button type="button" class="btn gold sm" onclick="window.openInviteInEditor(' + argLiteral + ')">Edit Data</button>' +
-        '</div>' +
-      '</article>';
-    }).join('');
-  }
-
-  window.renderMyInvites = simaduRenderMyInvitesImpl;
-  try { renderMyInvites = simaduRenderMyInvitesImpl; } catch (_e) {}
-
-  document.addEventListener('click', function (ev) {
-    var btn = ev.target && ev.target.closest ? ev.target.closest('[data-nav="undanganku"], [onclick*="undanganku"]') : null;
-    if (btn) {
-      setTimeout(function () {
-        try { simaduRenderMyInvitesImpl(); } catch (_e) {}
-      }, 40);
-    }
-  }, true);
-
-  setTimeout(function () {
-    try {
-      var panelEl = document.getElementById('undanganku');
-      if (panelEl && panelEl.classList && panelEl.classList.contains('active')) {
-        simaduRenderMyInvitesImpl();
-      }
-    } catch (_e) {}
-  }, 120);
-})();
-</script>
-
