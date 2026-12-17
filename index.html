@@ -1583,12 +1583,14 @@ window.applyThemeFromCatalogKeepData = function (themeCode) {
     var raw = String(themeCode).trim().toLowerCase();
     var tObj = themes.find(function (t) {
       if (!t) return false;
-      return String(t.code || '').trim().toLowerCase() === raw ||
-             String(t.id || '').trim().toLowerCase() === raw ||
-             String(t.name || '').trim().toLowerCase() === raw;
+      var cands = [t.code, t.id, t.slug, t.name, t.title].filter(Boolean).map(function (x) {
+        return String(x).trim().toLowerCase();
+      });
+      return cands.indexOf(raw) !== -1;
     }) || null;
 
-    var finalCode = tObj ? (tObj.code || tObj.id || themeCode) : themeCode;
+    var finalCode = tObj ? (tObj.code || tObj.id || tObj.slug || themeCode) : themeCode;
+    var nextHtml = (tObj && typeof tObj.html === 'string' && tObj.html.trim().length > 0) ? tObj.html : '';
 
     var applyToObj = function (item) {
       if (!item || typeof item !== 'object') return item;
@@ -1599,8 +1601,13 @@ window.applyThemeFromCatalogKeepData = function (themeCode) {
       if (!item.data || typeof item.data !== 'object') item.data = {};
       item.data.themeCode = finalCode;
       item.data.theme = finalCode;
-      if (tObj && typeof tObj.html === 'string' && tObj.html.trim().length > 0) {
-        item.data.html = tObj.html;
+      if (nextHtml) {
+        item.data.html = nextHtml;
+      } else if (item.data.html) {
+        delete item.data.html;
+      }
+      if (item.html && !nextHtml) {
+        delete item.html;
       }
       return item;
     };
@@ -1621,16 +1628,17 @@ window.applyThemeFromCatalogKeepData = function (themeCode) {
     localStorage.setItem('SIMADU_INVITE_BY_SLUG_V1', JSON.stringify(rawMap));
 
     var draftMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_DRAFT_BY_SLUG_V1') || '{}') || {};
-    draftMap[targetSlug] = Object.assign({}, draftMap[targetSlug] || {}, {
+    var nextDraft = Object.assign({}, draftMap[targetSlug] || {}, {
       slug: targetSlug,
       themeCode: finalCode,
       theme: finalCode
     });
-    if (tObj && typeof tObj.html === 'string' && tObj.html.trim().length > 0) {
-      draftMap[targetSlug].html = tObj.html;
-    } else if (draftMap[targetSlug] && draftMap[targetSlug].html) {
-      delete draftMap[targetSlug].html;
+    if (nextHtml) {
+      nextDraft.html = nextHtml;
+    } else if (nextDraft.html) {
+      delete nextDraft.html;
     }
+    draftMap[targetSlug] = nextDraft;
     localStorage.setItem('SIMADU_INVITE_DRAFT_BY_SLUG_V1', JSON.stringify(draftMap));
 
     try {
