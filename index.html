@@ -354,6 +354,55 @@
       #floatingWaBtn svg { width: 25px; height: 25px; }
     }
   </style>
+<style id="simadu-anti-flicker-css">
+*, *::before, *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}
+.panel, .card, .modal, .toast, #splash, #loader {
+  animation: none !important;
+  transition: none !important;
+}
+html.simadu-rendering body {
+  opacity: 0;
+}
+body {
+  opacity: 1;
+}
+</style>
+<script id="simadu-anti-flicker-js">
+(function () {
+  if (window.__SIMADU_ANTI_FLICKER_DONE__) return;
+  window.__SIMADU_ANTI_FLICKER_DONE__ = true;
+
+  var docEl = document.documentElement;
+  docEl.classList.add('simadu-rendering');
+
+  function showSmoothOnce() {
+    docEl.classList.remove('simadu-rendering');
+    if (document.body) {
+      document.body.style.opacity = '1';
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      requestAnimationFrame(showSmoothOnce);
+    }, { once: true });
+  } else {
+    requestAnimationFrame(showSmoothOnce);
+  }
+
+  window.addEventListener('load', function () {
+    showSmoothOnce();
+  }, { once: true });
+
+  setTimeout(showSmoothOnce, 450);
+})();
+</script>
 </head>
 <body>
   <div id="publicInvitationOverlay"></div>
