@@ -1654,6 +1654,141 @@ document.addEventListener('click', function (ev) {
   }
 }, true);
 
+
+window.hasActiveInviteForSwap = function () {
+  try {
+    var pending = (sessionStorage.getItem('SIMADU_PENDING_THEME_SLUG') || localStorage.getItem('SIMADU_PENDING_THEME_SLUG') || '').trim();
+    if (pending) return { ok: true, slug: pending };
+    var list = (typeof DB !== 'undefined' && Array.isArray(DB.invitations)) ? DB.invitations : [];
+    var rawMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_BY_SLUG_V1') || '{}') || {};
+    var firstSlug = '';
+    if (list.length > 0 && list[0] && list[0].slug) {
+      firstSlug = String(list[0].slug);
+    } else {
+      var keys = Object.keys(rawMap);
+      if (keys.length > 0) firstSlug = String(keys[0]);
+    }
+    if (firstSlug) return { ok: true, slug: firstSlug };
+  } catch (e) {}
+  return { ok: false, slug: '' };
+};
+
+window.showSwapOnlyForActiveWarning = function () {
+  var msg = 'Hanya user yang punya link aktif yang ingin merubah tema.';
+  try {
+    alert(msg);
+  } catch (e) {}
+  try {
+    var banner = document.createElement('div');
+    banner.textContent = msg;
+    banner.style.cssText = 'position:fixed;bottom:78px;left:50%;transform:translateX(-50%);background:#7f1d1d;color:#fff;padding:10px 14px;border-radius:10px;font-size:12px;font-weight:600;z-index:99999;max-width:92vw;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.28);';
+    document.body.appendChild(banner);
+    setTimeout(function () { banner.remove(); }, 3000);
+  } catch (e) {}
+};
+
+window.triggerCatalogSwapTheme = function (themeCode) {
+  if (!themeCode) return false;
+  var check = window.hasActiveInviteForSwap();
+  if (!check.ok || !check.slug) {
+    window.showSwapOnlyForActiveWarning();
+    return false;
+  }
+  try {
+    sessionStorage.setItem('SIMADU_PENDING_THEME_SLUG', check.slug);
+    localStorage.setItem('SIMADU_PENDING_THEME_SLUG', check.slug);
+  } catch (e) {}
+  if (typeof window.applyThemeFromCatalogKeepData === 'function') {
+    var ok = window.applyThemeFromCatalogKeepData(themeCode);
+    if (ok) {
+      setTimeout(function () {
+        if (typeof window.panel === 'function') window.panel('undanganku');
+        try {
+          var toast = document.createElement('div');
+          toast.textContent = 'Swap tema berhasil (' + themeCode + '). Data & link tetap sama.';
+          toast.style.cssText = 'position:fixed;bottom:78px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:8px 14px;border-radius:999px;font-size:12px;z-index:99999;box-shadow:0 4px 12px rgba(0,0,0,.25);';
+          document.body.appendChild(toast);
+          setTimeout(function () { toast.remove(); }, 2400);
+        } catch (e) {}
+      }, 40);
+      return true;
+    }
+  }
+  return false;
+};
+
+window.injectSwapThemeButtonsToCatalog = function () {
+  try {
+    var allBtns = Array.prototype.slice.call(document.querySelectorAll('button, a, [role="button"]'));
+    allBtns.forEach(function (btn) {
+      if (btn.closest('#bottomNav, header, nav, #myInvitesBox')) return;
+      if (btn.dataset && btn.dataset.swapInjected === '1') return;
+      var txt = (btn.textContent || '').trim().toLowerCase();
+      if (txt === 'gunakan tema' || txt.indexOf('gunakan tema') !== -1) {
+        btn.dataset.swapInjected = '1';
+        var code =
+          btn.getAttribute('data-theme-code') ||
+          btn.getAttribute('data-code') ||
+          btn.getAttribute('data-theme') ||
+          '';
+        if (!code) {
+          var card = btn.closest('[data-theme-code], [data-code], [data-theme], .theme-card, .catalog-card, .item-card, .card, article');
+          if (card) {
+            code = card.getAttribute('data-theme-code') || card.getAttribute('data-code') || card.getAttribute('data-theme') || '';
+            if (!code && typeof DB !== 'undefined' && Array.isArray(DB.themes)) {
+              var cText = (card.textContent || '').toLowerCase();
+              var m = DB.themes.find(function (t) {
+                var nm = String((t && (t.name || t.title || t.code)) || '').trim().toLowerCase();
+                return nm && cText.indexOf(nm) !== -1;
+              });
+              if (m) code = m.code || m.id || m.slug || '';
+            }
+          }
+        }
+        var swapBtn = document.createElement('button');
+        swapBtn.type = 'button';
+        swapBtn.className = (btn.className || 'btn sm') + ' btn-swap-tema-katalog';
+        swapBtn.textContent = 'Swap Tema';
+        swapBtn.style.marginLeft = '6px';
+        swapBtn.setAttribute('data-swap-code', code);
+        btn.insertAdjacentElement('afterend', swapBtn);
+      }
+    });
+  } catch (e) {}
+};
+
+if (!window._swapThemeCatalogBound) {
+  window._swapThemeCatalogBound = true;
+  document.addEventListener('click', function (ev) {
+    var sBtn = ev.target && ev.target.closest ? ev.target.closest('.btn-swap-tema-katalog') : null;
+    if (!sBtn) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();
+    var code = sBtn.getAttribute('data-swap-code') || '';
+    if (!code && typeof DB !== 'undefined' && Array.isArray(DB.themes)) {
+      var card = sBtn.closest('[data-theme-code], [data-code], [data-theme], .theme-card, .catalog-card, .item-card, .card, article');
+      if (card) {
+        var cText = (card.textContent || '').toLowerCase();
+        var m = DB.themes.find(function (t) {
+          var nm = String((t && (t.name || t.title || t.code)) || '').trim().toLowerCase();
+          return nm && cText.indexOf(nm) !== -1;
+        });
+        if (m) code = m.code || m.id || m.slug || '';
+      }
+    }
+    window.triggerCatalogSwapTheme(code);
+  }, true);
+
+  var obs = new MutationObserver(function () {
+    window.injectSwapThemeButtonsToCatalog();
+  });
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true });
+    window.injectSwapThemeButtonsToCatalog();
+  }
+}
+
 function renderMyInvites() {
   const box = document.getElementById('myInvitesBox');
   if (!box) return;
