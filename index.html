@@ -955,6 +955,21 @@
         }
       }, true);
 </script>
+
+<script>
+(function ensureInviteSlugRouting() {
+  try {
+    var params = new URLSearchParams(window.location.search || '');
+    var slug = (params.get('u') || '').trim();
+    if (slug && typeof window.openInviteBySlug === 'function') {
+      window.addEventListener('DOMContentLoaded', function () {
+        try { window.openInviteBySlug(slug, params.get('to') || ''); } catch (e) {}
+      });
+    }
+  } catch (e) {}
+})();
+</script>
+
 </body>');
             else custom += ytBlock;
           }
