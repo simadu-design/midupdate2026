@@ -1466,324 +1466,15 @@ window.copyPublicUrl = function () {
         if (d <= 0) return 'Habis / Kadaluarsa';
         return 'Sisa ' + Math.floor(d / DAY_MS) + ' Hari ' + Math.floor((d % DAY_MS) / 3600000) + ' Jam ' + Math.floor((d % 3600000) / 60000) + ' Menit';
       }
-      window.openInviteInEditor = function (slugOrId) {
-  try {
-    var rawMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_BY_SLUG_V1') || '{}') || {};
-    var draftMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_DRAFT_BY_SLUG_V1') || '{}') || {};
-    var list = (typeof DB !== 'undefined' && Array.isArray(DB.invitations)) ? DB.invitations : [];
-
-    var inv = list.find(function (x) {
-      return x && (String(x.slug || '') === String(slugOrId) || String(x.id || '') === String(slugOrId));
-    }) || null;
-
-    var slug = (inv && inv.slug) || rawMap[slugOrId]?.slug || String(slugOrId || '');
-    var rawBySlug = (slug && rawMap[slug]) ? rawMap[slug] : {};
-    var draftBySlug = (slug && draftMap[slug]) ? draftMap[slug] : {};
-
-    var merged = Object.assign(
-      {},
-      (inv && typeof inv.data === 'object') ? inv.data : {},
-      inv || {},
-      rawBySlug || {},
-      draftBySlug || {}
-    );
-    if (slug) {
-      merged.slug = slug;
-      draftMap[slug] = merged;
-      localStorage.setItem('SIMADU_INVITE_DRAFT_BY_SLUG_V1', JSON.stringify(draftMap));
-    }
-
-    if (typeof window.currentUser === 'object' && window.currentUser) {
-      window.currentUser.activeSlug = slug;
-    }
-    try {
-      localStorage.setItem('SIMADU_ACTIVE_EDIT_SLUG', slug);
-    } catch (e) {}
-
-    var themeCode = merged.themeCode || merged.theme || (inv && (inv.themeCode || inv.theme)) || '';
-    if (themeCode && typeof window.useTheme === 'function') {
-      try {
-        // Isi field editor bila tersedia tanpa menghapus data undangan
-        if (typeof window.fillEditorFromData === 'function') {
-          window.fillEditorFromData(merged);
-        }
-      } catch (e) {}
-    }
-
-    // Isi input editor standar berdasarkan id/name/data-field yang umum dipakai
-    var setVal = function (selectors, val) {
-      if (val === undefined || val === null) return;
-      selectors.forEach(function (sel) {
-        var el = document.querySelector(sel);
-        if (el && ('value' in el)) {
-          el.value = String(val);
-          el.dispatchEvent(new Event('input', { bubbles: true }));
-          el.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-      });
-    };
-
-    setVal(['#edSlug', '[name="slug"]', '[data-edit="slug"]'], merged.slug || '');
-    setVal(['#edTitle', '#edJudul', '[name="title"]', '[data-edit="title"]'], merged.title || merged.edTitle || '');
-    setVal(['#edName', '#edNama', '[name="name"]', '[data-edit="name"]'], merged.name || merged.couple || merged.groom || '');
-    setVal(['#edDate', '#edTanggal', '[name="date"]', '[data-edit="date"]'], merged.date || merged.eventDate || '');
-    setVal(['#edTime', '#edJam', '[name="time"]', '[data-edit="time"]'], merged.time || merged.eventTime || '');
-    setVal(['#edLoc', '#edLokasi', '[name="location"]', '[name="address"]', '[data-edit="location"]'], merged.location || merged.address || '');
-    setVal(['#edMusic', '#edYoutube', '[name="music"]', '[name="youtube"]', '[data-edit="music"]'], merged.music || merged.youtube || merged.ytUrl || '');
-    if (themeCode) {
-      setVal(['#edTheme', '#edThemeCode', '[name="themeCode"]', '[name="theme"]'], themeCode);
-    }
-
-    if (typeof window.panel === 'function') {
-      window.panel('editor');
-    } else if (typeof panel === 'function') {
-      panel('editor');
-    } else {
-      var edSec = document.querySelector('[data-panel="editor"], #editorPanel, #panelEditor, .panel-editor');
-      if (edSec) edSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  } catch (e) {}
-};
-
-window.formatRemainingDuration = function (inv, rawBySlug, draftBySlug) {
-  var srcObj = Object.assign({}, inv || {}, rawBySlug || {}, draftBySlug || {});
-  var now = Date.now();
-  var expMs = 0;
-
-  var candidatesExp = [
-    srcObj.expiresAt, srcObj.expiredAt, srcObj.expAt, srcObj.validUntil, srcObj.endAt,
-    srcObj.data && srcObj.data.expiresAt, srcObj.data && srcObj.data.expiredAt
-  ];
-  for (var i = 0; i < candidatesExp.length; i++) {
-    var v = candidatesExp[i];
-    if (!v) continue;
-    var t = (typeof v === 'number') ? v : Date.parse(String(v));
-    if (!isNaN(t) && t > 0) {
-      expMs = t;
-      break;
-    }
-  }
-
-  if (!expMs) {
-    var createdRaw = srcObj.createdAt || srcObj.created_at || srcObj.startAt || srcObj.activatedAt || (srcObj.data && srcObj.data.createdAt);
-    var createdMs = createdRaw ? ((typeof createdRaw === 'number') ? createdRaw : Date.parse(String(createdRaw))) : NaN;
-    var days = Number(srcObj.vipDays || srcObj.days || srcObj.activeDays || (srcObj.plan === 'trial' ? 1 : 90)) || 90;
-    if (!isNaN(createdMs) && createdMs > 0) {
-      expMs = createdMs + days * 24 * 60 * 60 * 1000;
-    } else {
-      expMs = now + days * 24 * 60 * 60 * 1000;
-    }
-  }
-
-  var diff = expMs - now;
-  var expDateText = '';
-  try {
-    expDateText = new Date(expMs).toLocaleString('id-ID', {
-      day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
-    });
-  } catch (e) {
-    expDateText = new Date(expMs).toISOString().slice(0, 16).replace('T', ' ');
-  }
-
-  if (diff <= 0) {
-    return {
-      expired: true,
-      badge: 'Masa aktif berakhir',
-      detail: 'Berakhir pada ' + expDateText
-    };
-  }
-
-  var totalMins = Math.floor(diff / 60000);
-  var daysLeft = Math.floor(totalMins / (60 * 24));
-  var hoursLeft = Math.floor((totalMins % (60 * 24)) / 60);
-  var minsLeft = totalMins % 60;
-
-  var sisaLabel = (daysLeft > 0 ? daysLeft + ' hari ' : '') + hoursLeft + ' jam ' + minsLeft + ' mnt lagi';
-  return {
-    expired: false,
-    badge: 'Sisa ' + sisaLabel,
-    detail: 'Aktif s/d ' + expDateText + ' (' + sisaLabel + ')'
-  };
-};
-
-window.renderMyInvites = function () {
-  var box = document.getElementById('myInvitesBox') ||
-            document.getElementById('myInvitesList') ||
-            document.querySelector('[data-my-invites]');
-  if (!box) return;
-
-  var escHtml = function (s) {
-    if (typeof esc === 'function') return esc(s);
-    return String(s === undefined || s === null ? '' : s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  };
-
-  var themes = (typeof DB !== 'undefined' && Array.isArray(DB.themes)) ? DB.themes : [];
-  var allInv = (typeof DB !== 'undefined' && Array.isArray(DB.invitations)) ? DB.invitations.slice() : [];
-  var rawMap = {};
-  var draftMap = {};
-  try { rawMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_BY_SLUG_V1') || '{}') || {}; } catch (e) {}
-  try { draftMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_DRAFT_BY_SLUG_V1') || '{}') || {}; } catch (e) {}
-
-  var curUser = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : (window.currentUser || null);
-  var userEmail = curUser && curUser.email ? String(curUser.email).trim().toLowerCase() : '';
-  var userPhone = curUser && (curUser.phone || curUser.wa) ? String(curUser.phone || curUser.wa).replace(/\D/g, '') : '';
-  var userId = curUser && curUser.id ? String(curUser.id).trim() : '';
-
-  var mergedList = [];
-  var seenKeys = {};
-
-  var pushRecord = function (item, fallbackSlug) {
-    if (!item || typeof item !== 'object') return;
-    var slug = String(item.slug || fallbackSlug || '').trim();
-    var key = slug || String(item.id || Math.random());
-    if (seenKeys[key]) return;
-    seenKeys[key] = true;
-    mergedList.push({ rawInv: item, slug: slug });
-  };
-
-  allInv.forEach(function (inv) {
-    if (!inv) return;
-    if (userEmail || userPhone || userId) {
-      var invEmail = String(inv.userEmail || inv.ownerEmail || inv.email || '').trim().toLowerCase();
-      var invPhone = String(inv.userPhone || inv.ownerPhone || inv.phone || inv.wa || '').replace(/\D/g, '');
-      var invUserId = String(inv.userId || inv.ownerId || '').trim();
-      var match = (userEmail && invEmail && userEmail === invEmail) ||
-                  (userPhone && invPhone && userPhone === invPhone) ||
-                  (userId && invUserId && userId === invUserId) ||
-                  (!invEmail && !invPhone && !invUserId);
-      if (match) pushRecord(inv, inv.slug);
-    } else {
-      pushRecord(inv, inv.slug);
-    }
-  });
-
-  Object.keys(rawMap).forEach(function (k) {
-    var rec = rawMap[k];
-    if (!rec) return;
-    if (userEmail || userPhone || userId) {
-      var rEmail = String(rec.userEmail || rec.ownerEmail || rec.email || '').trim().toLowerCase();
-      var rPhone = String(rec.userPhone || rec.ownerPhone || rec.phone || rec.wa || '').replace(/\D/g, '');
-      var rUid = String(rec.userId || rec.ownerId || '').trim();
-      var rMatch = (userEmail && rEmail && userEmail === rEmail) ||
-                   (userPhone && rPhone && userPhone === rPhone) ||
-                   (userId && rUid && userId === rUid) ||
-                   (!rEmail && !rPhone && !rUid);
-      if (rMatch) pushRecord(rec, rec.slug || k);
-    } else {
-      pushRecord(rec, rec.slug || k);
-    }
-  });
-
-  if (mergedList.length === 0) {
-    box.innerHTML = '<div class="panel-box" style="text-align:center;padding:22px;border:1px dashed #cbd5e1;border-radius:12px;background:#f8fafc;">' +
-      '<div style="font-weight:700;font-size:15px;margin-bottom:6px;">Belum Ada Link Undangan Aktif</div>' +
-      '<div style="font-size:13px;color:#64748b;margin-bottom:14px;">Pilih tema di Katalog atau buat undangan baru untuk mendapatkan link aktif Anda.</div>' +
-      '<button type="button" class="btn gold" onclick="if(typeof window.panel==='function')window.panel('beranda');else if(typeof panel==='function')panel('beranda');">Lihat Katalog Tema</button>' +
-      '</div>';
-    return;
-  }
-
-  var originBase = '';
-  try {
-    originBase = window.location.origin + window.location.pathname;
-  } catch (e) {
-    originBase = '';
-  }
-
-  box.innerHTML = mergedList.map(function (entry, idx) {
-    var rawInv = entry.rawInv || {};
-    var slug = entry.slug || ('undangan-' + (idx + 1));
-    var fromMap = rawMap[slug] || {};
-    var fromDraft = draftMap[slug] || {};
-
-    var themeCode = fromDraft.themeCode || fromMap.themeCode || rawInv.themeCode ||
-                      fromDraft.theme || fromMap.theme || rawInv.theme ||
-                      (rawInv.data && rawInv.data.themeCode) || '';
-
-    var themeObj = themes.find(function (t) {
-      if (!t) return false;
-      var cands = [t.code, t.id, t.slug, t.name, t.title].filter(Boolean).map(function (x) {
-        return String(x).trim().toLowerCase();
-      });
-      return cands.indexOf(String(themeCode).trim().toLowerCase()) !== -1;
-    }) || themes[0] || {};
-
-    var mergedData = Object.assign(
-      {},
-      themeObj || {},
-      (rawInv.data && typeof rawInv.data === 'object') ? rawInv.data : {},
-      rawInv || {},
-      fromMap || {},
-      fromDraft || {},
-      {
-        slug: slug,
-        themeCode: themeObj.code || themeObj.id || themeCode || ''
+      function renderMyInvites() {
+        const s = getSession(), box = document.getElementById('myInvitesBox');
+        if (!s) { box.innerHTML = '<p>Silakan login terlebih dahulu.</p>'; return; }
+        const list = isAdmin() ? DB.invitations : DB.invitations.filter(x => x.owner === s);
+        box.innerHTML = list.map(i =>
+          '<div class="item-row"><div><b>' + esc(i.title) + '</b> (<code>/' + esc(i.slug) + '</code>)<br><small style="color:#166534">' + remText(i) + '</small></div>' +
+          '<a class="btn gold sm" target="_blank" href="?u=' + encodeURIComponent(i.slug) + '">Buka Link</a></div>'
+        ).join('') || '<p>Belum ada undangan tersimpan.</p>';
       }
-    );
-
-    var titleText = mergedData.title || mergedData.edTitle || mergedData.name || mergedData.couple || ('Undangan Aktif #' + (idx + 1));
-    var themeLabel = themeObj.name || themeObj.title || themeCode || 'Tema Standar';
-    var catLabel = themeObj.cat || rawInv.category || 'Undangan Digital';
-    var queryLink = '?u=' + encodeURIComponent(slug);
-    var fullLink = originBase ? (originBase + queryLink) : queryLink;
-    var dur = window.formatRemainingDuration(rawInv, fromMap, fromDraft);
-
-    var previewSrcDoc = '';
-    try {
-      if (typeof buildHtml === 'function') {
-        previewSrcDoc = buildHtml(mergedData, { coverOnly: false, catalogPreview: false });
-      }
-    } catch (e) {
-      previewSrcDoc = '';
-    }
-
-    var argLiteral = JSON.stringify(slug).replace(/"/g, '&quot;');
-
-    return '<article class="card" style="border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;background:#fff;margin-bottom:16px;box-shadow:0 2px 10px rgba(15,23,42,.04);">' +
-      '<div class="cover-stage" data-code="' + escHtml(mergedData.themeCode) + '" style="position:relative;width:100%;height:240px;overflow:hidden;background:#0f172a;">' +
-        '<div class="cover-scaler" style="width:390px;height:690px;transform:scale(0.35);transform-origin:top left;pointer-events:none;">' +
-          '<iframe srcdoc="' + escHtml(previewSrcDoc) + '" style="width:390px;height:690px;border:0;background:#fff;" loading="lazy"></iframe>' +
-        '</div>' +
-      '</div>' +
-      '<div class="card-body" style="padding:14px;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
-          '<h3 class="card-title" style="margin:0;font-size:16px;font-weight:700;">' + escHtml(titleText) + '</h3>' +
-          '<span style="font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:' + (dur.expired ? '#fee2e2;color:#991b1b;' : '#dcfce7;color:#166534;') + '">' + escHtml(dur.badge) + '</span>' +
-        '</div>' +
-        '<div style="font-size:12px;color:#475569;margin-bottom:4px;">Tema: <b>' + escHtml(themeLabel) + '</b> • ' + escHtml(catLabel) + '</div>' +
-        '<div style="font-size:12px;color:#334155;margin-bottom:4px;word-break:break-all;">Link Aktif: <a href="' + escHtml(fullLink) + '" target="_blank" style="color:#0284c7;font-weight:600;text-decoration:none;">' + escHtml(queryLink) + '</a></div>' +
-        '<div style="font-size:12px;color:#64748b;margin-bottom:12px;">Waktu &amp; Durasi: <b>' + escHtml(dur.detail) + '</b></div>' +
-        '<div style="padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
-          '<div>' +
-            '<div style="font-size:12px;font-weight:700;color:#0f172a;">Panel Edit Data</div>' +
-            '<div style="font-size:11px;color:#64748b;">Ubah teks, jadwal, lokasi, galeri, atau musik undangan</div>' +
-          '</div>' +
-          '<div style="display:flex;gap:8px;align-items:center;">' +
-            '<button type="button" class="btn gold" onclick="window.openInviteInEditor(' + argLiteral + ')">Edit Data</button>' +
-            '<a class="btn" href="' + escHtml(fullLink) + '" target="_blank">Buka Link</a>' +
-          '</div>' +
-        '</div>' +
-      '</div>' +
-    '</article>';
-  }).join('');
-
-  try {
-    var stages = box.querySelectorAll('.cover-stage');
-    stages.forEach(function (st) {
-      var sc = st.querySelector('.cover-scaler');
-      if (sc && st.clientWidth > 0) {
-        var ratio = st.clientWidth / 390;
-        sc.style.transform = 'scale(' + ratio + ')';
-        st.style.height = Math.round(690 * ratio) + 'px';
-      }
-    });
-  } catch (e) {}
-};
 
       // PROFIL
       window.doLogin = function () {
@@ -2243,6 +1934,316 @@ window.renderMyInvites = function () {
       }
       // Manifest statis /manifest.json dipakai langsung
     })();
-  </script>
+  
+window.openInviteInEditor = function (slugOrId) {
+  try {
+    var rawMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_BY_SLUG_V1') || '{}') || {};
+    var draftMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_DRAFT_BY_SLUG_V1') || '{}') || {};
+    var list = (typeof DB !== 'undefined' && Array.isArray(DB.invitations)) ? DB.invitations : [];
+
+    var inv = list.find(function (x) {
+      return x && (String(x.slug || '') === String(slugOrId) || String(x.id || '') === String(slugOrId));
+    }) || null;
+
+    var slug = (inv && inv.slug) || (rawMap[slugOrId] && rawMap[slugOrId].slug) || String(slugOrId || '');
+    var rawBySlug = (slug && rawMap[slug]) ? rawMap[slug] : {};
+    var draftBySlug = (slug && draftMap[slug]) ? draftMap[slug] : {};
+
+    var merged = Object.assign(
+      {},
+      (inv && typeof inv.data === 'object') ? inv.data : {},
+      inv || {},
+      rawBySlug || {},
+      draftBySlug || {}
+    );
+    if (slug) {
+      merged.slug = slug;
+      draftMap[slug] = merged;
+      localStorage.setItem('SIMADU_INVITE_DRAFT_BY_SLUG_V1', JSON.stringify(draftMap));
+    }
+
+    if (typeof window.currentUser === 'object' && window.currentUser) {
+      window.currentUser.activeSlug = slug;
+    }
+    try {
+      localStorage.setItem('SIMADU_ACTIVE_EDIT_SLUG', slug);
+    } catch (e) {}
+
+    var themeCode = merged.themeCode || merged.theme || (inv && (inv.themeCode || inv.theme)) || '';
+    var setVal = function (selectors, val) {
+      if (val === undefined || val === null) return;
+      selectors.forEach(function (sel) {
+        var el = document.querySelector(sel);
+        if (el && ('value' in el)) {
+          el.value = String(val);
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      });
+    };
+
+    setVal(['#edSlug', '[name="slug"]', '[data-edit="slug"]'], merged.slug || '');
+    setVal(['#edTitle', '#edJudul', '[name="title"]', '[data-edit="title"]'], merged.title || merged.edTitle || '');
+    setVal(['#edName', '#edNama', '[name="name"]', '[data-edit="name"]'], merged.name || merged.couple || merged.groom || '');
+    setVal(['#edDate', '#edTanggal', '[name="date"]', '[data-edit="date"]'], merged.date || merged.eventDate || '');
+    setVal(['#edTime', '#edJam', '[name="time"]', '[data-edit="time"]'], merged.time || merged.eventTime || '');
+    setVal(['#edLoc', '#edLokasi', '[name="location"]', '[name="address"]', '[data-edit="location"]'], merged.location || merged.address || '');
+    setVal(['#edMusic', '#edYoutube', '[name="music"]', '[name="youtube"]', '[data-edit="music"]'], merged.music || merged.youtube || merged.ytUrl || '');
+    if (themeCode) {
+      setVal(['#edTheme', '#edThemeCode', '[name="themeCode"]', '[name="theme"]'], themeCode);
+    }
+
+    if (typeof window.panel === 'function') {
+      window.panel('editor');
+    } else if (typeof panel === 'function') {
+      panel('editor');
+    }
+  } catch (e) {}
+};
+
+window.formatRemainingDuration = function (inv, rawBySlug, draftBySlug) {
+  var srcObj = Object.assign({}, inv || {}, rawBySlug || {}, draftBySlug || {});
+  var now = Date.now();
+  var expMs = 0;
+
+  var candidatesExp = [
+    srcObj.expiresAt, srcObj.expiredAt, srcObj.expAt, srcObj.validUntil, srcObj.endAt,
+    srcObj.data && srcObj.data.expiresAt, srcObj.data && srcObj.data.expiredAt
+  ];
+  for (var i = 0; i < candidatesExp.length; i++) {
+    var v = candidatesExp[i];
+    if (!v) continue;
+    var t = (typeof v === 'number') ? v : Date.parse(String(v));
+    if (!isNaN(t) && t > 0) {
+      expMs = t;
+      break;
+    }
+  }
+
+  if (!expMs) {
+    var createdRaw = srcObj.createdAt || srcObj.created_at || srcObj.startAt || srcObj.activatedAt || (srcObj.data && srcObj.data.createdAt);
+    var createdMs = createdRaw ? ((typeof createdRaw === 'number') ? createdRaw : Date.parse(String(createdRaw))) : NaN;
+    var days = Number(srcObj.vipDays || srcObj.days || srcObj.activeDays || (srcObj.plan === 'trial' ? 1 : 90)) || 90;
+    if (!isNaN(createdMs) && createdMs > 0) {
+      expMs = createdMs + days * 24 * 60 * 60 * 1000;
+    } else {
+      expMs = now + days * 24 * 60 * 60 * 1000;
+    }
+  }
+
+  var diff = expMs - now;
+  var expDateText = '';
+  try {
+    expDateText = new Date(expMs).toLocaleString('id-ID', {
+      day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+    });
+  } catch (e) {
+    expDateText = new Date(expMs).toISOString().slice(0, 16).replace('T', ' ');
+  }
+
+  if (diff <= 0) {
+    return {
+      expired: true,
+      badge: 'Masa aktif berakhir',
+      detail: 'Berakhir pada ' + expDateText
+    };
+  }
+
+  var totalMins = Math.floor(diff / 60000);
+  var daysLeft = Math.floor(totalMins / (60 * 24));
+  var hoursLeft = Math.floor((totalMins % (60 * 24)) / 60);
+  var minsLeft = totalMins % 60;
+
+  var sisaLabel = (daysLeft > 0 ? daysLeft + ' hari ' : '') + hoursLeft + ' jam ' + minsLeft + ' mnt lagi';
+  return {
+    expired: false,
+    badge: 'Sisa ' + sisaLabel,
+    detail: 'Aktif s/d ' + expDateText + ' (' + sisaLabel + ')'
+  };
+};
+
+window.renderMyInvites = function () {
+  var box = document.getElementById('myInvitesBox') ||
+            document.getElementById('myInvitesList') ||
+            document.querySelector('[data-my-invites]');
+  if (!box) return;
+
+  var escHtml = function (s) {
+    if (typeof esc === 'function') return esc(s);
+    return String(s === undefined || s === null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  };
+
+  var themes = (typeof DB !== 'undefined' && Array.isArray(DB.themes)) ? DB.themes : [];
+  var allInv = (typeof DB !== 'undefined' && Array.isArray(DB.invitations)) ? DB.invitations.slice() : [];
+  var rawMap = {};
+  var draftMap = {};
+  try { rawMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_BY_SLUG_V1') || '{}') || {}; } catch (e) {}
+  try { draftMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_DRAFT_BY_SLUG_V1') || '{}') || {}; } catch (e) {}
+
+  var curUser = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : (window.currentUser || null);
+  var userEmail = curUser && curUser.email ? String(curUser.email).trim().toLowerCase() : '';
+  var userPhone = curUser && (curUser.phone || curUser.wa) ? String(curUser.phone || curUser.wa).replace(/\D/g, '') : '';
+  var userId = curUser && curUser.id ? String(curUser.id).trim() : '';
+
+  var mergedList = [];
+  var seenKeys = {};
+
+  var pushRecord = function (item, fallbackSlug) {
+    if (!item || typeof item !== 'object') return;
+    var slug = String(item.slug || fallbackSlug || '').trim();
+    var key = slug || String(item.id || Math.random());
+    if (seenKeys[key]) return;
+    seenKeys[key] = true;
+    mergedList.push({ rawInv: item, slug: slug });
+  };
+
+  allInv.forEach(function (inv) {
+    if (!inv) return;
+    if (userEmail || userPhone || userId) {
+      var invEmail = String(inv.userEmail || inv.ownerEmail || inv.email || '').trim().toLowerCase();
+      var invPhone = String(inv.userPhone || inv.ownerPhone || inv.phone || inv.wa || '').replace(/\D/g, '');
+      var invUserId = String(inv.userId || inv.ownerId || '').trim();
+      var match = (userEmail && invEmail && userEmail === invEmail) ||
+                  (userPhone && invPhone && userPhone === invPhone) ||
+                  (userId && invUserId && userId === invUserId) ||
+                  (!invEmail && !invPhone && !invUserId);
+      if (match) pushRecord(inv, inv.slug);
+    } else {
+      pushRecord(inv, inv.slug);
+    }
+  });
+
+  Object.keys(rawMap).forEach(function (k) {
+    var rec = rawMap[k];
+    if (!rec) return;
+    if (userEmail || userPhone || userId) {
+      var rEmail = String(rec.userEmail || rec.ownerEmail || rec.email || '').trim().toLowerCase();
+      var rPhone = String(rec.userPhone || rec.ownerPhone || rec.phone || rec.wa || '').replace(/\D/g, '');
+      var rUid = String(rec.userId || rec.ownerId || '').trim();
+      var rMatch = (userEmail && rEmail && userEmail === rEmail) ||
+                   (userPhone && rPhone && userPhone === rPhone) ||
+                   (userId && rUid && userId === rUid) ||
+                   (!rEmail && !rPhone && !rUid);
+      if (rMatch) pushRecord(rec, rec.slug || k);
+    } else {
+      pushRecord(rec, rec.slug || k);
+    }
+  });
+
+  if (mergedList.length === 0) {
+    box.innerHTML = '<div class="panel-box" style="text-align:center;padding:22px;border:1px dashed #cbd5e1;border-radius:12px;background:#f8fafc;">' +
+      '<div style="font-weight:700;font-size:15px;margin-bottom:6px;">Belum Ada Link Undangan Aktif</div>' +
+      '<div style="font-size:13px;color:#64748b;margin-bottom:14px;">Pilih tema di Katalog atau buat undangan baru untuk mendapatkan link aktif Anda.</div>' +
+      '<button type="button" class="btn gold" onclick="if(typeof window.panel==='function')window.panel('beranda');else if(typeof panel==='function')panel('beranda');">Lihat Katalog Tema</button>' +
+      '</div>';
+    return;
+  }
+
+  var originBase = '';
+  try {
+    originBase = window.location.origin + window.location.pathname;
+  } catch (e) {
+    originBase = '';
+  }
+
+  box.innerHTML = mergedList.map(function (entry, idx) {
+    var rawInv = entry.rawInv || {};
+    var slug = entry.slug || ('undangan-' + (idx + 1));
+    var fromMap = rawMap[slug] || {};
+    var fromDraft = draftMap[slug] || {};
+
+    var themeCode = fromDraft.themeCode || fromMap.themeCode || rawInv.themeCode ||
+                      fromDraft.theme || fromMap.theme || rawInv.theme ||
+                      (rawInv.data && rawInv.data.themeCode) || '';
+
+    var themeObj = themes.find(function (t) {
+      if (!t) return false;
+      var cands = [t.code, t.id, t.slug, t.name, t.title].filter(Boolean).map(function (x) {
+        return String(x).trim().toLowerCase();
+      });
+      return cands.indexOf(String(themeCode).trim().toLowerCase()) !== -1;
+    }) || themes[0] || {};
+
+    var mergedData = Object.assign(
+      {},
+      themeObj || {},
+      (rawInv.data && typeof rawInv.data === 'object') ? rawInv.data : {},
+      rawInv || {},
+      fromMap || {},
+      fromDraft || {},
+      {
+        slug: slug,
+        themeCode: themeObj.code || themeObj.id || themeCode || ''
+      }
+    );
+
+    var titleText = mergedData.title || mergedData.edTitle || mergedData.name || mergedData.couple || ('Undangan Aktif #' + (idx + 1));
+    var themeLabel = themeObj.name || themeObj.title || themeCode || 'Tema Standar';
+    var catLabel = themeObj.cat || rawInv.category || 'Undangan Digital';
+    var queryLink = '?u=' + encodeURIComponent(slug);
+    var fullLink = originBase ? (originBase + queryLink) : queryLink;
+    var dur = window.formatRemainingDuration(rawInv, fromMap, fromDraft);
+
+    var previewSrcDoc = '';
+    try {
+      if (typeof buildHtml === 'function') {
+        previewSrcDoc = buildHtml(mergedData, { coverOnly: false, catalogPreview: false });
+      }
+    } catch (e) {
+      previewSrcDoc = '';
+    }
+
+    var argLiteral = JSON.stringify(slug).replace(/"/g, '&quot;');
+
+    return '<article class="card" style="border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;background:#fff;margin-bottom:16px;box-shadow:0 2px 10px rgba(15,23,42,.04);">' +
+      '<div class="cover-stage" data-code="' + escHtml(mergedData.themeCode) + '" style="position:relative;width:100%;height:240px;overflow:hidden;background:#0f172a;">' +
+        '<div class="cover-scaler" style="width:390px;height:690px;transform:scale(0.35);transform-origin:top left;pointer-events:none;">' +
+          '<iframe srcdoc="' + escHtml(previewSrcDoc) + '" style="width:390px;height:690px;border:0;background:#fff;" loading="lazy"></iframe>' +
+        '</div>' +
+      '</div>' +
+      '<div class="card-body" style="padding:14px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
+          '<h3 class="card-title" style="margin:0;font-size:16px;font-weight:700;">' + escHtml(titleText) + '</h3>' +
+          '<span style="font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:' + (dur.expired ? '#fee2e2;color:#991b1b;' : '#dcfce7;color:#166534;') + '">' + escHtml(dur.badge) + '</span>' +
+        '</div>' +
+        '<div style="font-size:12px;color:#475569;margin-bottom:4px;">Tema: <b>' + escHtml(themeLabel) + '</b> • ' + escHtml(catLabel) + '</div>' +
+        '<div style="font-size:12px;color:#334155;margin-bottom:4px;word-break:break-all;">Link Aktif: <a href="' + escHtml(fullLink) + '" target="_blank" style="color:#0284c7;font-weight:600;text-decoration:none;">' + escHtml(queryLink) + '</a></div>' +
+        '<div style="font-size:12px;color:#64748b;margin-bottom:12px;">Waktu &amp; Durasi: <b>' + escHtml(dur.detail) + '</b></div>' +
+        '<div style="padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
+          '<div>' +
+            '<div style="font-size:12px;font-weight:700;color:#0f172a;">Panel Edit Data</div>' +
+            '<div style="font-size:11px;color:#64748b;">Ubah teks, jadwal, lokasi, galeri, atau musik undangan</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;align-items:center;">' +
+            '<button type="button" class="btn gold" onclick="window.openInviteInEditor(' + argLiteral + ')">Edit Data</button>' +
+            '<a class="btn" href="' + escHtml(fullLink) + '" target="_blank">Buka Link</a>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</article>';
+  }).join('');
+
+  try {
+    var stages = box.querySelectorAll('.cover-stage');
+    stages.forEach(function (st) {
+      var sc = st.querySelector('.cover-scaler');
+      if (sc && st.clientWidth > 0) {
+        var ratio = st.clientWidth / 390;
+        sc.style.transform = 'scale(' + ratio + ')';
+        st.style.height = Math.round(690 * ratio) + 'px';
+      }
+    });
+  } catch (e) {}
+};
+if (typeof renderMyInvites === 'undefined') {
+  var renderMyInvites = window.renderMyInvites;
+}
+
+</script>
 </body>
 </html>
