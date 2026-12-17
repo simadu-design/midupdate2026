@@ -945,17 +945,7 @@
             .replace(/\{\{bg_2\}\}/g, data.bg2 || '')
             .replace(/\{\{bg_3\}\}/g, data.bg3 || '');
           if (ytUrl && !/\{\{(?:youtube|link_youtube)\}\}/.test(data.html)) {
-            if (/<\/body>/i.test(custom)) custom = custom.replace(/<\/body>/i, ytBlock + '<script>
-      window.addEventListener('click', function (e) {
-        var btn = e.target && e.target.closest ? e.target.closest('button, a') : null;
-        if (!btn) return;
-        var txt = (btn.textContent || '').trim().toLowerCase();
-        if (txt === 'buka link' && typeof window.saveInviteData === 'function') {
-          try { window.saveInviteData(true); } catch (err) {}
-        }
-      }, true);
-</script>
-</body>');
+            if (/<\/body>/i.test(custom)) custom = custom.replace(/<\/body>/i, ytBlock + '</body>');
             else custom += ytBlock;
           }
           return custom;
