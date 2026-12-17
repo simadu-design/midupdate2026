@@ -3,8 +3,8 @@
 <head>
 <script id="simadu-preboot-guard">
 (function () {
-  if (window.__SIMADU_PREBOOT_V5__) return;
-  window.__SIMADU_PREBOOT_V5__ = true;
+  if (window.__SIMADU_PREBOOT_V6__) return;
+  window.__SIMADU_PREBOOT_V6__ = true;
 
   var STORAGE_KEY = 'SIMADU_ACTIVE_PANEL_V1';
   var VALID = { home: 1, editor: 1, undanganku: 1, profil: 1, admin: 1 };
@@ -49,36 +49,34 @@
   try { isPublicInvite = !!(new URLSearchParams(window.location.search || '').get('u')); } catch (_e) {}
 
   var bootTarget = isPublicInvite ? 'home' : readSaved();
-  var lockUntil = (!isPublicInvite && bootTarget !== 'home') ? (Date.now() + 1800) : 0;
+  var bootWindowEnd = (!isPublicInvite && bootTarget !== 'home') ? (Date.now() + 2500) : 0;
+
+  function resolveBootPanel(requested) {
+    var req = cleanId(requested) || 'home';
+    if (isPublicInvite) return req;
+    var saved = readSaved();
+    if (saved && saved !== 'home') {
+      bootTarget = saved;
+      if (req === 'home' && Date.now() < bootWindowEnd) {
+        return saved;
+      }
+    }
+    return req;
+  }
 
   window.__SIMADU_PANEL_STATE__ = {
     cleanId: cleanId,
     readSaved: readSaved,
     savePanel: savePanel,
+    resolveBootPanel: resolveBootPanel,
     isPublicInvite: isPublicInvite,
-    getBootTarget: function () { return bootTarget; },
+    getBootTarget: function () { return isPublicInvite ? 'home' : (readSaved() || bootTarget); },
     setBootTarget: function (v) { var c = cleanId(v); if (c) bootTarget = c; },
-    isLocked: function () { return lockUntil > 0 && Date.now() < lockUntil; },
-    unlock: function () {
-      lockUntil = 0;
-      try {
-        var st = document.getElementById('simadu-preboot-css');
-        if (st && st.parentNode) st.parentNode.removeChild(st);
-      } catch (_e) {}
-    }
+    endBootWindow: function () { bootWindowEnd = 0; }
   };
-
-  if (!isPublicInvite && bootTarget !== 'home') {
-    var st = document.createElement('style');
-    st.id = 'simadu-preboot-css';
-    st.textContent = '#home.panel { display: none !important; }';
-    (document.head || document.documentElement).appendChild(st);
-    setTimeout(function () {
-      window.__SIMADU_PANEL_STATE__.unlock();
-    }, 1800);
-  }
 })();
 </script>
+
 
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
@@ -445,7 +443,7 @@
   </div>
 
   <header class="top" id="appHeader">
-    <div class="brand" onclick="panel('home')">
+    <div class="brand" onclick="panel((window.__SIMADU_PANEL_STATE__ ? window.__SIMADU_PANEL_STATE__.resolveBootPanel("home") : "home"))">
       <span class="brand-icon"><img src="sid2.png" alt="SD" onerror="this.style.display='none';this.parentElement.innerHTML='&#9993;'"></span>
       <div>SIMADU DIGITAL INVITE<small>&amp; MENS CREATIVE</small></div>
     </div>
@@ -518,7 +516,7 @@
           <h2 style="margin:0;font:700 22px 'Playfair Display',serif;color:var(--accent-dark)">Editor Undangan Digital</h2>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button type="button" class="btn" onclick="panel('home')">&larr; Beranda</button>
+          <button type="button" class="btn" onclick="panel((window.__SIMADU_PANEL_STATE__ ? window.__SIMADU_PANEL_STATE__.resolveBootPanel("home") : "home"))">&larr; Beranda</button>
           <button type="button" class="btn gold" onclick="saveThemeChanges()">&#128190; Simpan ke Tema</button><button type="button" class="btn dark" onclick="saveInvite()">Simpan &amp; Link</button>
         </div>
       </div>
@@ -719,7 +717,7 @@
       <div class="panel-box">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
           <h2 style="margin:0;font-family:'Playfair Display',serif;color:var(--accent-dark)">UndanganKu</h2>
-          <button type="button" class="btn sm" onclick="panel('home')">&larr; Beranda</button>
+          <button type="button" class="btn sm" onclick="panel((window.__SIMADU_PANEL_STATE__ ? window.__SIMADU_PANEL_STATE__.resolveBootPanel("home") : "home"))">&larr; Beranda</button>
         </div>
         <div id="myInvitesBox"></div>
       </div>
@@ -789,7 +787,7 @@
   </footer>
 
   <nav class="bottom" id="bottomNav">
-    <button type="button" data-nav="home" class="active" onclick="panel('home')"><span>&#8962;</span>Beranda</button>
+    <button type="button" data-nav="home" class="active" onclick="panel((window.__SIMADU_PANEL_STATE__ ? window.__SIMADU_PANEL_STATE__.resolveBootPanel("home") : "home"))"><span>&#8962;</span>Beranda</button>
     <button type="button" data-nav="editor" onclick="panel('editor')"><span>&#9998;</span>Editor</button>
     <button type="button" data-nav="undanganku" onclick="panel('undanganku')"><span>&#9993;</span>UndanganKu</button>
     <button type="button" data-nav="profil" onclick="panel('profil')"><span>&#9817;</span>Profil</button>
@@ -1569,7 +1567,7 @@ window.copyPublicUrl = function () {
         DB.users.push({ phone: p, name: n, pass: pw, tier: 'Gratis (Trial 24 Jam)', maxSlots: 1 });
         saveDB(); localStorage.setItem('simadu_session_v3', p); syncAuthUI(); panel('profil');
       };
-      window.doLogout = function () { localStorage.removeItem('simadu_session_v3'); syncAuthUI(); panel('home'); };
+      window.doLogout = function () { localStorage.removeItem('simadu_session_v3'); syncAuthUI(); panel((window.__SIMADU_PANEL_STATE__ ? window.__SIMADU_PANEL_STATE__.resolveBootPanel("home") : "home")); };
       window.requestVipWa = () => window.open('https://wa.me/' + DB.settings.waAdmin + '?text=' + encodeURIComponent('Halo Admin SIMADU, saya ingin aktivasi VIP / tambah slot link (' + fmtRp(DB.settings.slotPrice) + ') untuk nomor ' + getSession()), '_blank');
       function renderProfile() {
         const s = getSession();
@@ -2473,15 +2471,17 @@ window.copyPublicUrl = function () {
 
 
 
+
+
 <script id="simadu-persist-panel-addon">
 (function () {
-  if (window.__SIMADU_PERSIST_PANEL_V5__) return;
-  window.__SIMADU_PERSIST_PANEL_V5__ = true;
+  if (window.__SIMADU_PERSIST_PANEL_V6__) return;
+  window.__SIMADU_PERSIST_PANEL_V6__ = true;
 
   var state = window.__SIMADU_PANEL_STATE__;
   if (!state) return;
 
-  function applyPanelSilent(targetId, runRender) {
+  function applyPanelTarget(targetId, runRender) {
     var clean = state.cleanId(targetId) || 'home';
     document.querySelectorAll('.panel').forEach(function (el) {
       el.classList.toggle('active', el.id === clean);
@@ -2507,42 +2507,37 @@ window.copyPublicUrl = function () {
     }
   }
 
-  function hookPanel() {
-    var orig = (typeof window.panel === 'function' && !window.panel.__simaduV5)
+  function wrapPanel() {
+    var orig = (typeof window.panel === 'function' && !window.panel.__simaduV6)
       ? window.panel
-      : ((typeof panel === 'function' && !panel.__simaduV5) ? panel : null);
+      : ((typeof panel === 'function' && !panel.__simaduV6) ? panel : null);
     if (!orig) return;
 
     var wrapped = function (id, opts) {
-      var req = state.cleanId(id) || 'home';
-      var bootTarget = state.getBootTarget();
-
-      if (state.isLocked() && (!opts || !opts.userAction) && req === 'home' && bootTarget !== 'home') {
-        applyPanelSilent(bootTarget, false);
-        return;
-      }
+      var rawReq = state.cleanId(id) || 'home';
+      var finalId = (!opts || !opts.direct) ? state.resolveBootPanel(rawReq) : rawReq;
 
       if (!(opts && opts.noSave)) {
-        state.savePanel(req);
-        state.setBootTarget(req);
+        state.savePanel(finalId);
+        state.setBootTarget(finalId);
       }
 
-      var ret = orig.call(this, req);
-      applyPanelSilent(req, true);
-      return ret;
+      var out = orig.call(this, finalId);
+      applyPanelTarget(finalId, true);
+      return out;
     };
 
-    wrapped.__simaduV5 = true;
+    wrapped.__simaduV6 = true;
     window.panel = wrapped;
     try { panel = wrapped; } catch (_e) {}
   }
 
-  hookPanel();
+  wrapPanel();
 
   document.addEventListener('click', function (ev) {
     var navEl = ev.target && ev.target.closest ? ev.target.closest('[data-nav], [onclick*="panel("]') : null;
     if (!navEl) return;
-    state.unlock();
+    state.endBootWindow();
     var dn = state.cleanId(navEl.getAttribute('data-nav'));
     if (dn) {
       state.savePanel(dn);
@@ -2559,25 +2554,25 @@ window.copyPublicUrl = function () {
     }
   }, true);
 
-  function restoreNow() {
-    hookPanel();
+  function bootToSavedPanel() {
+    wrapPanel();
     if (state.isPublicInvite) return;
     var target = state.getBootTarget();
     if (target && target !== 'home') {
-      applyPanelSilent(target, true);
+      applyPanelTarget(target, true);
     }
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', restoreNow, { once: true });
+    document.addEventListener('DOMContentLoaded', bootToSavedPanel, { once: true });
   } else {
-    restoreNow();
+    bootToSavedPanel();
   }
   window.addEventListener('load', function () {
-    restoreNow();
+    bootToSavedPanel();
     setTimeout(function () {
-      state.unlock();
-    }, 250);
+      state.endBootWindow();
+    }, 300);
   }, { once: true });
 })();
 </script>
