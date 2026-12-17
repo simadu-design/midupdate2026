@@ -2385,3 +2385,153 @@ window.copyPublicUrl = function () {
   }, 120);
 })();
 </script>
+
+<script id="simadu-persist-panel-addon">
+(function () {
+  if (window.__SIMADU_PERSIST_PANEL_V1__) return;
+  window.__SIMADU_PERSIST_PANEL_V1__ = true;
+
+  var STORAGE_KEY = 'SIMADU_ACTIVE_PANEL_V1';
+  var VALID_PANELS = { home: 1, editor: 1, undanganku: 1, profil: 1, admin: 1 };
+
+  function cleanPanelId(raw) {
+    var v = String(raw || '').replace(/^#/, '').trim().toLowerCase();
+    if (!v) return '';
+    if (v === 'beranda') return 'home';
+    if (v === 'myinvites' || v === 'undangan-ku') return 'undanganku';
+    if (v === 'profile') return 'profil';
+    return VALID_PANELS[v] ? v : '';
+  }
+
+  function saveActivePanel(id) {
+    var clean = cleanPanelId(id);
+    if (!clean) return '';
+    try {
+      localStorage.setItem(STORAGE_KEY, clean);
+    } catch (_e) {}
+    try {
+      if (window.history && typeof window.history.replaceState === 'function') {
+        var nextHash = '#' + clean;
+        if (window.location.hash !== nextHash) {
+          window.history.replaceState(null, '', window.location.pathname + window.location.search + nextHash);
+        }
+      }
+    } catch (_e) {}
+    return clean;
+  }
+
+  function readSavedPanel() {
+    try {
+      var h = cleanPanelId(window.location.hash);
+      if (h) return h;
+    } catch (_e) {}
+    try {
+      var s = cleanPanelId(localStorage.getItem(STORAGE_KEY));
+      if (s) return s;
+    } catch (_e) {}
+    return 'home';
+  }
+
+  function applyPanelDirect(targetId) {
+    var clean = cleanPanelId(targetId) || 'home';
+    try {
+      var panels = document.querySelectorAll('.panel');
+      if (panels && panels.length) {
+        panels.forEach(function (el) {
+          el.classList.toggle('active', el.id === clean);
+        });
+      }
+      var navBtns = document.querySelectorAll('#bottomNav button, [data-nav]');
+      if (navBtns && navBtns.length) {
+        navBtns.forEach(function (btn) {
+          var dn = cleanPanelId(btn.getAttribute('data-nav') || '');
+          if (dn) btn.classList.toggle('active', dn === clean);
+        });
+      }
+      if (clean === 'home' && typeof window.drawCatalog === 'function') {
+        window.drawCatalog();
+      } else if (clean === 'editor' && typeof window.loadEditorForm === 'function') {
+        window.loadEditorForm();
+      } else if (clean === 'undanganku' && typeof window.renderMyInvites === 'function') {
+        window.renderMyInvites();
+      } else if (clean === 'profil' && typeof window.renderProfile === 'function') {
+        window.renderProfile();
+      } else if (clean === 'admin' && typeof window.renderAdmin === 'function') {
+        window.renderAdmin();
+      }
+    } catch (_e) {}
+  }
+
+  function wrapPanelFn() {
+    var origPanel = (typeof window.panel === 'function') ? window.panel : ((typeof panel === 'function') ? panel : null);
+    if (origPanel && !origPanel.__simaduPersisted) {
+      var wrapped = function (id, opts) {
+        var clean = cleanPanelId(id) || 'home';
+        if (!(opts && opts.noSave)) {
+          saveActivePanel(clean);
+        }
+        var res = origPanel.apply(this, arguments);
+        setTimeout(function () {
+          applyPanelDirect(clean);
+        }, 0);
+        return res;
+      };
+      wrapped.__simaduPersisted = true;
+      window.panel = wrapped;
+      try { panel = wrapped; } catch (_e) {}
+    }
+  }
+
+  wrapPanelFn();
+  setTimeout(wrapPanelFn, 50);
+  setTimeout(wrapPanelFn, 250);
+
+  document.addEventListener('click', function (ev) {
+    var navEl = ev.target && ev.target.closest ? ev.target.closest('[data-nav], [onclick*="panel("]') : null;
+    if (!navEl) return;
+    var attrNav = cleanPanelId(navEl.getAttribute('data-nav'));
+    if (attrNav) {
+      saveActivePanel(attrNav);
+      return;
+    }
+    var oc = String(navEl.getAttribute('onclick') || '');
+    var m = oc.match(/panel\(\s*['"]([^'"]+)['"]\s*\)/i);
+    if (m && m[1]) {
+      var parsed = cleanPanelId(m[1]);
+      if (parsed) saveActivePanel(parsed);
+    }
+  }, true);
+
+  function restoreAfterReload() {
+    try {
+      var params = new URLSearchParams(window.location.search || '');
+      if (params.get('u')) return;
+    } catch (_e) {}
+
+    var saved = readSavedPanel();
+    if (!saved) return;
+
+    wrapPanelFn();
+    if (typeof window.panel === 'function') {
+      window.panel(saved, { noSave: true });
+    } else {
+      applyPanelDirect(saved);
+    }
+  }
+
+  if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    setTimeout(restoreAfterReload, 60);
+    setTimeout(restoreAfterReload, 220);
+  } else {
+    window.addEventListener('DOMContentLoaded', function () {
+      setTimeout(restoreAfterReload, 60);
+      setTimeout(restoreAfterReload, 220);
+    });
+  }
+
+  window.addEventListener('load', function () {
+    setTimeout(restoreAfterReload, 120);
+    setTimeout(restoreAfterReload, 350);
+  });
+})();
+</script>
