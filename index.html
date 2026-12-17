@@ -1898,27 +1898,7 @@
           }).catch(function () {});
         });
       }
-      (function syncPwaIcon() {
-        var iconUrl = new URL('/sid2.png', location.origin).href;
-        var manifestObj = {
-          name: 'SIMADU DIGITAL INVITE',
-          short_name: 'SIMADU',
-          id: location.pathname || '/',
-          start_url: location.pathname || '.',
-          scope: location.pathname || '.',
-          display: 'standalone',
-          background_color: '#F0F9FF',
-          theme_color: '#0284C7',
-          icons: [
-            { src: iconUrl, sizes: '192x192', type: 'image/png', purpose: 'any' },
-            { src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'maskable any' }
-          ]
-        };
-        var linkEl = document.querySelector('link[rel="manifest"]');
-        if (linkEl) {
-          linkEl.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
-        }
-      })();
+      // Manifest statis /manifest.json dipakai langsung
     })();
   </script>
 </body>

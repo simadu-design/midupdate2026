@@ -1,6 +1,7 @@
 {
   "name": "SIMADU DIGITAL INVITE",
   "short_name": "SIMADU",
+  "description": "Platform undangan digital elegan dengan katalog tema, uji coba 24 jam, dan akses VIP untuk berbagai acara.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
@@ -9,13 +10,13 @@
   "theme_color": "#0284C7",
   "icons": [
     {
-      "src": "/sid2.png",
+      "src": "/sid2-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/sid2.png",
+      "src": "/sid2-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
