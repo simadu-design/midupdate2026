@@ -1521,6 +1521,110 @@ function collectCurrentEditorSnapshot(slug) {
   } catch (e) {}
   return snap;
 }
+
+window.startCatalogThemeSwitch = function (slug) {
+  if (!slug) return;
+  try {
+    sessionStorage.setItem('SIMADU_PENDING_THEME_SLUG', String(slug));
+    localStorage.setItem('SIMADU_PENDING_THEME_SLUG', String(slug));
+  } catch (e) {}
+  if (typeof panel === 'function') panel('beranda');
+  setTimeout(function () {
+    var catEl = document.querySelector('[data-catalog], #catalogSection, .catalog-section, #etalase, .etalase');
+    if (catEl && typeof catEl.scrollIntoView === 'function') {
+      catEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, 80);
+};
+
+window.applyThemeFromCatalogKeepData = function (themeCode) {
+  var targetSlug = '';
+  try {
+    targetSlug = (sessionStorage.getItem('SIMADU_PENDING_THEME_SLUG') || localStorage.getItem('SIMADU_PENDING_THEME_SLUG') || '').trim();
+  } catch (e) {}
+  if (!targetSlug || !themeCode) return false;
+
+  try {
+    var list = (typeof DB !== 'undefined' && Array.isArray(DB.invitations)) ? DB.invitations : [];
+    var rawMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_BY_SLUG_V1') || '{}') || {};
+    var draftMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_DRAFT_BY_SLUG_V1') || '{}') || {};
+    var themes = (typeof DB !== 'undefined' && Array.isArray(DB.themes)) ? DB.themes : [];
+    var tObj = themes.find(function (t) { return (t && (t.code || t.id || t.slug)) === themeCode; }) || null;
+
+    var idx = list.findIndex(function (x) { return x && x.slug === targetSlug; });
+    if (idx !== -1) {
+      list[idx].themeCode = themeCode;
+      list[idx].theme = themeCode;
+      if (list[idx].data && typeof list[idx].data === 'object') {
+        list[idx].data.themeCode = themeCode;
+        if (tObj && tObj.html) list[idx].data.html = tObj.html;
+      }
+    }
+
+    var baseItem = rawMap[targetSlug] || (idx !== -1 ? list[idx] : { slug: targetSlug, title: 'Undangan Aktif' });
+    baseItem = Object.assign({}, baseItem, {
+      slug: targetSlug,
+      themeCode: themeCode,
+      theme: themeCode,
+      data: Object.assign({}, (baseItem.data && typeof baseItem.data === 'object') ? baseItem.data : {}, {
+        themeCode: themeCode,
+        html: (tObj && tObj.html) || (baseItem.data && baseItem.data.html) || ''
+      })
+    });
+    rawMap[targetSlug] = baseItem;
+    localStorage.setItem('SIMADU_INVITE_BY_SLUG_V1', JSON.stringify(rawMap));
+
+    draftMap[targetSlug] = Object.assign({}, draftMap[targetSlug] || {}, {
+      themeCode: themeCode,
+      html: (tObj && tObj.html) || (draftMap[targetSlug] && draftMap[targetSlug].html) || ''
+    });
+    localStorage.setItem('SIMADU_INVITE_DRAFT_BY_SLUG_V1', JSON.stringify(draftMap));
+
+    sessionStorage.removeItem('SIMADU_PENDING_THEME_SLUG');
+    localStorage.removeItem('SIMADU_PENDING_THEME_SLUG');
+
+    if (typeof saveDB === 'function') saveDB();
+    if (typeof panel === 'function') panel('undanganku');
+    return true;
+  } catch (e) {
+    return false;
+  }
+};
+
+document.addEventListener('click', function (ev) {
+  var pending = '';
+  try {
+    pending = (sessionStorage.getItem('SIMADU_PENDING_THEME_SLUG') || localStorage.getItem('SIMADU_PENDING_THEME_SLUG') || '').trim();
+  } catch (e) {}
+  if (!pending) return;
+
+  var el = ev.target && ev.target.closest ? ev.target.closest('button, a, [role="button"]') : null;
+  if (!el) return;
+  var txt = (el.textContent || '').trim().toLowerCase();
+  if (txt.indexOf('gunakan tema') !== -1 || txt.indexOf('pakai tema') !== -1 || txt.indexOf('pilih tema') !== -1) {
+    var codeAttr = el.getAttribute('data-theme-code') || el.getAttribute('data-code') || el.getAttribute('data-theme') || '';
+    if (!codeAttr) {
+      var card = el.closest('[data-theme-code], [data-code], [data-theme], .theme-card, .catalog-card, .item-card');
+      if (card) {
+        codeAttr = card.getAttribute('data-theme-code') || card.getAttribute('data-code') || card.getAttribute('data-theme') || '';
+        if (!codeAttr && Array.isArray(DB.themes)) {
+          var cardText = (card.textContent || '').toLowerCase();
+          var matched = DB.themes.find(function (t) {
+            var nm = String((t && (t.name || t.title || t.code)) || '').trim().toLowerCase();
+            return nm && cardText.indexOf(nm) !== -1;
+          });
+          if (matched) codeAttr = matched.code || matched.id || matched.slug || '';
+        }
+      }
+    }
+    if (codeAttr) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      window.applyThemeFromCatalogKeepData(codeAttr);
+    }
+  }
+}, true);
+
 function renderMyInvites() {
   const box = document.getElementById('myInvitesBox');
   if (!box) return;
@@ -1590,10 +1694,7 @@ function renderMyInvites() {
       '</div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
         '<button type="button" class="btn sm btn-edit-invite" data-edit-slug="' + esc(slug) + '">Edit Data</button>' +
-        '<select class="input sm" style="max-width:240px;" onchange="changeInviteThemeKeepSlug(' + jsSlug + ', this.value)">' +
-          '<option value="">-- Ganti Jenis Tema (Link Tetap) --</option>' + optsHtml +
-        '</select>' +
-      '</div>' +
+        '<div style="width:100%;margin-top:4px;padding:10px;border-radius:10px;background:#f8fafc;border:1px dashed #94a3b8;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +'<div><b style="font-size:12px;color:#0f172a;">Panel Ganti Tema</b><br><small style="color:#475569;">Pilih tema di Katalog • Data &amp; Link tetap sama</small></div>' +'<button type="button" class="btn sm" onclick="window.startCatalogThemeSwitch(' + jsSlug + ')">Ganti Tema</button>' +'</div>' +'</div>' +
     '</div>';
   }).join('');
   if (!box.dataset.editBound) {
