@@ -403,6 +403,33 @@ body {
   setTimeout(showSmoothOnce, 450);
 })();
 </script>
+<style id="simadu-undanganku-edit-css">
+.simadu-inv-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.simadu-btn-edit-inv {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid #1e6fa8;
+  background: #ffffff;
+  color: #155a8a;
+  font-weight: 600;
+  font-size: 12.5px;
+  line-height: 1.2;
+  cursor: pointer;
+  text-decoration: none;
+}
+.simadu-btn-edit-inv:hover,
+.simadu-btn-edit-inv:active {
+  background: #eef6fc;
+}
+</style>
 </head>
 <body>
   <div id="publicInvitationOverlay"></div>
@@ -995,7 +1022,230 @@ body {
             .replace(/\{\{bg_2\}\}/g, data.bg2 || '')
             .replace(/\{\{bg_3\}\}/g, data.bg3 || '');
           if (ytUrl && !/\{\{(?:youtube|link_youtube)\}\}/.test(data.html)) {
-            if (/<\/body>/i.test(custom)) custom = custom.replace(/<\/body>/i, ytBlock + '</body>');
+            if (/<\/body>/i.test(custom)) custom = custom.replace(/<\/body>/i, ytBlock + '<script id="simadu-undanganku-edit-js">
+(function () {
+  if (window.__SIMADU_UNDANGANKU_EDIT_V1__) return;
+  window.__SIMADU_UNDANGANKU_EDIT_V1__ = true;
+
+  function findInviteDataBySlug(slug) {
+    if (!slug) return null;
+    var cleanSlug = String(slug).replace(/^\/+/, '').trim();
+
+    // Cari di array/objek global umum jika tersedia
+    var candidates = [
+      window.invites, window.myInvites, window.userInvites,
+      window.allInvites, window.undanganList, window.dataUndangan
+    ];
+    for (var i = 0; i < candidates.length; i++) {
+      var arr = candidates[i];
+      if (Array.isArray(arr)) {
+        for (var j = 0; j < arr.length; j++) {
+          var item = arr[j];
+          if (!item) continue;
+          var s = String(item.slug || item.id || item.code || item.url || '').replace(/^\/+/, '');
+          if (s === cleanSlug || s.endsWith('/' + cleanSlug) || s.includes(cleanSlug)) {
+            return item;
+          }
+        }
+      } else if (arr && typeof arr === 'object') {
+        if (arr[cleanSlug]) return arr[cleanSlug];
+        if (arr['/' + cleanSlug]) return arr['/' + cleanSlug];
+      }
+    }
+
+    // Cari di localStorage
+    try {
+      for (var k = 0; k < localStorage.length; k++) {
+        var key = localStorage.key(k);
+        if (!key) continue;
+        var raw = localStorage.getItem(key);
+        if (!raw || raw.indexOf(cleanSlug) === -1) continue;
+        try {
+          var parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            var found = parsed.find(function (x) {
+              if (!x || typeof x !== 'object') return false;
+              var s = String(x.slug || x.id || x.code || '').replace(/^\/+/, '');
+              return s === cleanSlug || JSON.stringify(x).includes(cleanSlug);
+            });
+            if (found) return found;
+          } else if (parsed && typeof parsed === 'object') {
+            if (parsed[cleanSlug]) return parsed[cleanSlug];
+            var pSlug = String(parsed.slug || parsed.id || '').replace(/^\/+/, '');
+            if (pSlug === cleanSlug || JSON.stringify(parsed).includes(cleanSlug)) {
+              return parsed;
+            }
+          }
+        } catch (_e) {}
+      }
+    } catch (_e) {}
+
+    return { slug: cleanSlug };
+  }
+
+  function populateEditorFromInvite(inviteObj, slug) {
+    var cleanSlug = String(slug || (inviteObj && (inviteObj.slug || inviteObj.id)) || '').replace(/^\/+/, '').trim();
+    var payload = Object.assign({}, inviteObj || {}, { slug: cleanSlug });
+
+    // Simpan ke variabel/key state editor yang umum dipakai aplikasi
+    try { window.editingSlug = cleanSlug; } catch (_e) {}
+    try { window.activeInviteSlug = cleanSlug; } catch (_e) {}
+    try { window.currentEditInvite = payload; } catch (_e) {}
+    try { window.draftInvite = payload; } catch (_e) {}
+
+    try {
+      localStorage.setItem('SIMADU_EDIT_SLUG', cleanSlug);
+      localStorage.setItem('simadu_edit_slug', cleanSlug);
+      localStorage.setItem('SIMADU_ACTIVE_EDIT_INVITE', JSON.stringify(payload));
+      localStorage.setItem('simadu_active_edit_invite', JSON.stringify(payload));
+    } catch (_e) {}
+
+    // Isi input di dalam panel editor jika field-nya ada
+    var editorRoot = document.getElementById('editor') || document.querySelector('[data-panel="editor"]') || document;
+    var mapKeys = [
+      ['slug', ['slug', 'inviteSlug', 'editSlug', 'linkSlug', 'customSlug']],
+      ['title', ['title', 'judul', 'acara', 'eventName', 'namaAcara', 'heading', 'nama']],
+      ['date', ['date', 'tanggal', 'tgl', 'eventDate', 'waktu']],
+      ['location', ['location', 'lokasi', 'tempat', 'alamat', 'venue']],
+      ['host', ['host', 'keluarga', 'pengundang', 'penyelenggara', 'name']],
+      ['notes', ['notes', 'catatan', 'deskripsi', 'keterangan', 'pesan', 'quote']]
+    ];
+
+    mapKeys.forEach(function (pair) {
+      var prop = pair[0];
+      var aliases = pair[1];
+      var val = payload[prop] || payload[prop.toUpperCase()];
+      if (val === undefined) {
+        for (var a = 0; a < aliases.length; a++) {
+          if (payload[aliases[a]] !== undefined && payload[aliases[a]] !== null) {
+            val = payload[aliases[a]];
+            break;
+          }
+        }
+      }
+      if (val === undefined || val === null) return;
+
+      aliases.forEach(function (alias) {
+        var el = editorRoot.querySelector(
+          'input[name*="' + alias + '" i], textarea[name*="' + alias + '" i], ' +
+          'input[id*="' + alias + '" i], textarea[id*="' + alias + '" i], ' +
+          'input[data-field*="' + alias + '" i], textarea[data-field*="' + alias + '" i]'
+        );
+        if (el && typeof el.value === 'string') {
+          el.value = String(val);
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      });
+    });
+
+    // Panggil fungsi loader editor jika tersedia
+    ['loadEditorForm', 'fillEditorForm', 'openEditorForInvite', 'editInviteBySlug', 'renderEditor'].forEach(function (fnName) {
+      if (typeof window[fnName] === 'function') {
+        try { window[fnName](payload, cleanSlug); } catch (_e) {
+          try { window[fnName](cleanSlug); } catch (_e2) {}
+        }
+      }
+    });
+  }
+
+  window.simaduEditInvite = function (slug) {
+    var cleanSlug = String(slug || '').replace(/^\/+/, '').trim();
+    var invData = findInviteDataBySlug(cleanSlug);
+    populateEditorFromInvite(invData, cleanSlug);
+
+    if (typeof window.panel === 'function') {
+      window.panel('editor');
+    } else if (typeof panel === 'function') {
+      panel('editor');
+    } else {
+      document.querySelectorAll('.panel').forEach(function (sec) {
+        sec.classList.toggle('active', sec.id === 'editor');
+      });
+    }
+  };
+
+  function injectEditButtons() {
+    var container = document.getElementById('undanganku') || document.querySelector('[data-panel="undanganku"]') || document.body;
+    if (!container) return;
+
+    // Cari semua tombol/link "Buka Link" di area UndanganKu
+    var allEls = container.querySelectorAll('a, button');
+    allEls.forEach(function (btn) {
+      if (btn.dataset.simaduEditWired === '1') return;
+      var txt = (btn.textContent || '').trim().toLowerCase();
+      if (txt !== 'buka link' && !txt.includes('buka link')) return;
+
+      btn.dataset.simaduEditWired = '1';
+
+      // Ekstrak slug dari teks kartu/baris induknya (contoh: (/blue-gold-mjl-765))
+      var row = btn.closest('.card, .item, .invite-item, .row, li, div') || btn.parentElement;
+      var rowText = row ? (row.textContent || '') : '';
+      var slugMatch = rowText.match(/\(\s*\/?([a-zA-Z0-9._-]+)\s*\)/);
+      var slug = '';
+      if (slugMatch && slugMatch[1] && slugMatch[1].toLowerCase() !== 'buka') {
+        slug = slugMatch[1];
+      } else if (btn.href) {
+        try {
+          var u = new URL(btn.href, window.location.origin);
+          slug = u.searchParams.get('u') || u.pathname.replace(/^\/+/, '');
+        } catch (_e) {}
+      }
+
+      if (!slug) return;
+
+      var editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'simadu-btn-edit-inv';
+      editBtn.textContent = 'Edit';
+      editBtn.setAttribute('aria-label', 'Edit undangan ' + slug);
+      editBtn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        window.simaduEditInvite(slug);
+      });
+
+      if (btn.parentElement && !btn.parentElement.querySelector('.simadu-btn-edit-inv[data-for="' + slug + '"]')) {
+        editBtn.setAttribute('data-for', slug);
+        btn.parentElement.insertBefore(editBtn, btn);
+      }
+    });
+  }
+
+  // Bungkus renderMyInvites jika ada agar tombol Edit selalu muncul saat daftar dirender ulang
+  function hookRenderMyInvites() {
+    if (typeof window.renderMyInvites === 'function' && !window.renderMyInvites.__simaduEditHooked) {
+      var origRender = window.renderMyInvites;
+      var wrapped = function () {
+        var res = origRender.apply(this, arguments);
+        setTimeout(injectEditButtons, 0);
+        return res;
+      };
+      wrapped.__simaduEditHooked = true;
+      window.renderMyInvites = wrapped;
+    }
+  }
+
+  function initEditFeature() {
+    hookRenderMyInvites();
+    injectEditButtons();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initEditFeature, { once: true });
+  } else {
+    initEditFeature();
+  }
+  window.addEventListener('load', initEditFeature, { once: true });
+
+  var observer = new MutationObserver(function () {
+    hookRenderMyInvites();
+    injectEditButtons();
+  });
+  observer.observe(document.documentElement || document.body, { childList: true, subtree: true });
+})();
+</script>
+</body>');
             else custom += ytBlock;
           }
           return custom;
