@@ -948,7 +948,7 @@
           if (ytUrl && !/\{\{(?:youtube|link_youtube)\}\}/.test(data.html)) {
             if (/<\/body>/i.test(custom)) custom = custom.replace(/<\/body>/i, ytBlock + '
 <script>
-try {
+(function () {
   window.openInviteInEditor = function (slugOrId) {
     try {
       var rawMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_BY_SLUG_V1') || '{}') || {};
@@ -1258,7 +1258,7 @@ try {
   if (typeof renderMyInvites === 'undefined') {
     var renderMyInvites = window.renderMyInvites;
   }
-} catch (e) {}
+})();
 </script>
 
 </body>');
