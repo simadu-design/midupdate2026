@@ -1534,13 +1534,8 @@ window.goToCatalogForThemeSwitch = function (slug) {
   }
   setTimeout(function () {
     try { if (typeof drawCatalog === 'function') drawCatalog(); } catch (e) {}
-    var catEl = document.querySelector('#catalogGrid, #catalogList, .catalog-grid, #beranda');
-    if (catEl && typeof catEl.scrollIntoView === 'function') {
-      catEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }, 80);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, 60);
 };
 
 if (!window._gantiTemaDelegationBound) {
