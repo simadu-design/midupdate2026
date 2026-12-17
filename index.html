@@ -1361,6 +1361,9 @@
         else prompt('Salin link:', url);
       };
       window.openCurrentPublicLink = function () {
+  if (typeof window.saveInvite === 'function') {
+    try { window.saveInvite(); } catch (e) {}
+  }
         const slug = document.getElementById('edSlug').value.trim();
         const guest = encodeURIComponent(document.getElementById('edGuestTest').value.trim() || 'Tamu Kehormatan');
         window.open('?u=' + encodeURIComponent(slug) + '&to=' + guest, '_blank');
