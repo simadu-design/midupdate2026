@@ -950,35 +950,13 @@
 </body>');
             else custom += ytBlock;
           }
-          return custom;
-        }
-        const bg = esc(data.bg || '#0C4A6E');
-        const ac = esc(data.accent || '#7DD3FC');
-        const op1 = (data.bgOp1 != null ? data.bgOp1 : 75) / 100;
-        const op2 = (data.bgOp2 != null ? data.bgOp2 : 85) / 100;
-        const op3 = (data.bgOp3 != null ? data.bgOp3 : 85) / 100;
-        const bg1Style = data.bg1 ? 'background-image:linear-gradient(rgba(12,74,110,' + op1.toFixed(2) + '),rgba(12,74,110,' + Math.min(1, op1 + 0.08).toFixed(2) + ')),url(' + data.bg1 + ');background-size:cover;background-position:center;' : 'background:radial-gradient(circle at 70% 25%,rgba(255,255,255,.18),' + bg + ' 65%);';
-        const bg2Style = data.bg2 ? 'background-image:linear-gradient(rgba(240,249,255,' + op2.toFixed(2) + '),rgba(240,249,255,' + Math.min(1, op2 + 0.05).toFixed(2) + ')),url(' + data.bg2 + ');background-size:cover;background-position:center;' : 'background:#F0F9FF;';
-        const bg3Style = data.bg3 ? 'background-image:linear-gradient(rgba(255,255,255,' + op3.toFixed(2) + '),rgba(255,255,255,' + Math.min(1, op3 + 0.05).toFixed(2) + ')),url(' + data.bg3 + ');background-size:cover;background-position:center;' : 'background:#fff;';
-        const coverImg = data.coverPhoto ? '<img src="' + data.coverPhoto + '" style="width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid ' + ac + ';margin-bottom:10px">' : '';
-        const filledGal = (data.gallery || []).filter(Boolean);
-        const animCss =
-          '@keyframes floatSlow{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}' +
-          '@keyframes shimmer{0%{opacity:.75;transform:scale(.96)}50%{opacity:1;transform:scale(1.04)}100%{opacity:.75;transform:scale(.96)}}' +
-          '@keyframes autoShowcase{0%{transform:translateY(0)}45%{transform:translateY(-38%)}55%{transform:translateY(-38%)}95%{transform:translateY(0)}100%{transform:translateY(0)}}' +
-          '.anim-emblem{animation:floatSlow 3.6s ease-in-out infinite}' +
-          '.anim-shimmer{animation:shimmer 3s ease-in-out infinite}' +
-          '.showcase-scroll{animation:' + (opts.catalogPreview ? 'autoShowcase 11s ease-in-out infinite' : 'none') + '}';
-
-        const galHtml = (
-          '<section style="padding:22px 16px;' + bg2Style + 'color:#0F172A;text-align:center">' +
-            '<h2 style="font-family:Georgia,serif;color:' + bg + ';margin:0 0 6px;font-size:18px">' + esc(data.date || 'Sabtu, 24 Oktober 2026') + '</h2>' +
-            '<p style="margin:4px 0;font-weight:700;font-size:12px">' + esc(data.sesi1 || '08.00 WIB • Sesi Utama') + '</p>' +
-            '<p style="margin:4px 0;font-size:12px">' + esc(data.sesi2 || '11.00 - 14.00 WIB • Ramah Tamah') + '</p>' +
-            (data.maps ? '<a href="' + esc(data.maps) + '" target="_blank" style="display:inline-block;margin-top:8px;padding:6px 12px;background:' + bg + ';color:' + ac + ';border-radius:8px;text-decoration:none;font-size:11px;font-weight:700">Buka Google Maps</a>' : '') +
-            (data.story ? '<p style="margin:12px auto 0;max-width:440px;font-size:12px">' + esc(data.story) + '</p>' : '') +
-            (data.quote ? '<p style="margin:8px auto 0;max-width:440px;font-size:11px;font-style:italic;color:#475569">&ldquo;' + esc(data.quote) + '&rdquo;</p>' : '') +
-          '</section>' +
+          
+<script id="simadu-repaired-leak">
+(function(){try{
+var _leaked = "return custom;\n        }\n        const bg = esc(data.bg || '#0C4A6E');\n        const ac = esc(data.accent || '#7DD3FC');\n        const op1 = (data.bgOp1 != null ? data.bgOp1 : 75) / 100;\n        const op2 = (data.bgOp2 != null ? data.bgOp2 : 85) / 100;\n        const op3 = (data.bgOp3 != null ? data.bgOp3 : 85) / 100;\n        const bg1Style = data.bg1 ? 'background-image:linear-gradient(rgba(12,74,110,' + op1.toFixed(2) + '),rgba(12,74,110,' + Math.min(1, op1 + 0.08).toFixed(2) + ')),url(' + data.bg1 + ');background-size:cover;background-position:center;' : 'background:radial-gradient(circle at 70% 25%,rgba(255,255,255,.18),' + bg + ' 65%);';\n        const bg2Style = data.bg2 ? 'background-image:linear-gradient(rgba(240,249,255,' + op2.toFixed(2) + '),rgba(240,249,255,' + Math.min(1, op2 + 0.05).toFixed(2) + ')),url(' + data.bg2 + ');background-size:cover;background-position:center;' : 'background:#F0F9FF;';\n        const bg3Style = data.bg3 ? 'background-image:linear-gradient(rgba(255,255,255,' + op3.toFixed(2) + '),rgba(255,255,255,' + Math.min(1, op3 + 0.05).toFixed(2) + ')),url(' + data.bg3 + ');background-size:cover;background-position:center;' : 'background:#fff;';\n        const coverImg = data.coverPhoto ? '<img src=\"' + data.coverPhoto + '\" style=\"width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid ' + ac + ';margin-bottom:10px\">' : '';\n        const filledGal = (data.gallery || []).filter(Boolean);\n        const animCss =\n          '@keyframes floatSlow{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}' +\n          '@keyframes shimmer{0%{opacity:.75;transform:scale(.96)}50%{opacity:1;transform:scale(1.04)}100%{opacity:.75;transform:scale(.96)}}' +\n          '@keyframes autoShowcase{0%{transform:translateY(0)}45%{transform:translateY(-38%)}55%{transform:translateY(-38%)}95%{transform:translateY(0)}100%{transform:translateY(0)}}' +\n          '.anim-emblem{animation:floatSlow 3.6s ease-in-out infinite}' +\n          '.anim-shimmer{animation:shimmer 3s ease-in-out infinite}' +\n          '.showcase-scroll{animation:' + (opts.catalogPreview ? 'autoShowcase 11s ease-in-out infinite' : 'none') + '}';\n\n        const galHtml = (\n          '<section style=\"padding:22px 16px;' + bg2Style + 'color:#0F172A;text-align:center\">' +\n            '<h2 style=\"font-family:Georgia,serif;color:' + bg + ';margin:0 0 6px;font-size:18px\">' + esc(data.date || 'Sabtu, 24 Oktober 2026') + '</h2>' +\n            '<p style=\"margin:4px 0;font-weight:700;font-size:12px\">' + esc(data.sesi1 || '08.00 WIB \u2022 Sesi Utama') + '</p>' +\n            '<p style=\"margin:4px 0;font-size:12px\">' + esc(data.sesi2 || '11.00 - 14.00 WIB \u2022 Ramah Tamah') + '</p>' +\n            (data.maps ? '<a href=\"' + esc(data.maps) + '\" target=\"_blank\" style=\"display:inline-block;margin-top:8px;padding:6px 12px;background:' + bg + ';color:' + ac + ';border-radius:8px;text-decoration:none;font-size:11px;font-weight:700\">Buka Google Maps</a>' : '') +\n            (data.story ? '<p style=\"margin:12px auto 0;max-width:440px;font-size:12px\">' + esc(data.story) + '</p>' : '') +\n            (data.quote ? '<p style=\"margin:8px auto 0;max-width:440px;font-size:11px;font-style:italic;color:#475569\">&ldquo;' + esc(data.quote) + '&rdquo;</p>' : '') +\n          '";
+}catch(e){}})();
+</script>
+</section>' +
           '<section style="padding:20px 16px;' + bg3Style + 'color:#0F172A;text-align:center">' +
             (filledGal.length ? '<h3 style="font-family:Georgia,serif;color:' + bg + ';margin:0 0 8px;font-size:16px">Galeri Foto</h3><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">' + filledGal.map(u => '<img src="' + u + '" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px">').join('') + '</div>' : '') +
             '<h3 style="font-family:Georgia,serif;color:' + bg + ';margin:12px 0 4px;font-size:15px">Amplop Digital</h3>' +
