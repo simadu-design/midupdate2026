@@ -1974,25 +1974,27 @@ window.copyPublicUrl = function () {
 
 
 
+
+
 <script id="simadu-undanganku-addon">
 (function () {
-  if (window.__SIMADU_UNDANGANKU_V19__) return;
-  window.__SIMADU_UNDANGANKU_V19__ = true;
+  if (window.__SIMADU_UNDANGANKU_V20__) return;
+  window.__SIMADU_UNDANGANKU_V20__ = true;
 
-  ['simadu-undanganku-compact-css', 'simadu-undanganku-catalog-css', 'simadu-undanganku-theme-cover-css', 'simadu-undanganku-live-cover-css', 'simadu-undanganku-catalog-exact-css', 'simadu-undanganku-hybrid-cover-css', 'simadu-undanganku-cover-final-css', 'simadu-undanganku-real-theme-css', 'simadu-undanganku-buildhtml-sync-css', 'simadu-undanganku-full-cover-css', 'simadu-undanganku-safe-cover-css', 'simadu-undanganku-exact-theme-css', 'simadu-undanganku-dom-cover-css', 'simadu-undanganku-dynamic-theme-css'].forEach(function (id) {
+  ['simadu-undanganku-compact-css', 'simadu-undanganku-catalog-css', 'simadu-undanganku-theme-cover-css', 'simadu-undanganku-live-cover-css', 'simadu-undanganku-catalog-exact-css', 'simadu-undanganku-hybrid-cover-css', 'simadu-undanganku-cover-final-css', 'simadu-undanganku-real-theme-css', 'simadu-undanganku-buildhtml-sync-css', 'simadu-undanganku-full-cover-css', 'simadu-undanganku-safe-cover-css', 'simadu-undanganku-exact-theme-css', 'simadu-undanganku-dom-cover-css', 'simadu-undanganku-dynamic-theme-css', 'simadu-undanganku-rich-svg-cover-css'].forEach(function (id) {
     var old = document.getElementById(id);
     if (old && old.parentNode) old.parentNode.removeChild(old);
   });
 
   var st = document.createElement('style');
-  st.id = 'simadu-undanganku-rich-svg-cover-css';
+  st.id = 'simadu-undanganku-compact-final-css';
   st.textContent = [
-    '#myInvitesBox .simadu-inv-card { border:1px solid #e2e8f0; border-radius:16px; overflow:hidden; background:#fff; margin-bottom:16px; box-shadow:0 10px 26px rgba(15,23,42,.08); padding:12px; }',
-    '#myInvitesBox .kartu-undangan-mini { position:relative; border-radius:14px; overflow:hidden; margin-bottom:12px; border:1px solid rgba(15,23,42,.08); background:#ffffff; }',
-    '#myInvitesBox .cover-kartu-mini { position:relative; min-height:205px; padding:18px 14px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; color:#ffffff; transition:background 0.4s ease; }',
-    '#myInvitesBox .cover-kartu-mini img.cover-foto-tema { width:88px; height:88px; object-fit:cover; border-radius:16px; margin-bottom:10px; border:2px solid rgba(255,255,255,.88); box-shadow:0 6px 16px rgba(0,0,0,.25); }',
-    '#myInvitesBox .cover-art-svg { width:88px; height:88px; border-radius:16px; margin-bottom:10px; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,.12); border:1.5px solid rgba(254,240,138,.65); box-shadow:0 6px 16px rgba(0,0,0,.22); }',
-    '#myInvitesBox .cover-art-svg svg { width:62px; height:62px; display:block; }',
+    '#myInvitesBox .simadu-inv-card { border:1px solid #e2e8f0; border-radius:12px; overflow:hidden; background:#fff; margin-bottom:10px; box-shadow:0 4px 14px rgba(15,23,42,.06); padding:10px; }',
+    '#myInvitesBox .kartu-undangan-mini { position:relative; border-radius:10px; overflow:hidden; margin-bottom:8px; border:1px solid rgba(15,23,42,.08); background:#ffffff; }',
+    '#myInvitesBox .cover-kartu-mini { position:relative; min-height:126px; padding:11px 12px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; color:#ffffff; transition:background 0.35s ease; }',
+    '#myInvitesBox .cover-kartu-mini img.cover-foto-tema { width:56px; height:56px; object-fit:cover; border-radius:10px; margin-bottom:6px; border:1.5px solid rgba(255,255,255,.88); box-shadow:0 3px 10px rgba(0,0,0,.22); }',
+    '#myInvitesBox .cover-art-svg { width:56px; height:56px; border-radius:10px; margin-bottom:6px; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,.12); border:1.5px solid rgba(254,240,138,.65); box-shadow:0 3px 10px rgba(0,0,0,.22); }',
+    '#myInvitesBox .cover-art-svg svg { width:36px; height:36px; display:block; }',
     '#myInvitesBox .kartu-undangan-mini[data-tema="animasi"] .cover-kartu-mini { background:linear-gradient(135deg, #ff6b6b, #feca57); }',
     '#myInvitesBox .kartu-undangan-mini[data-tema="animasi"] .cover-foto-tema, #myInvitesBox .kartu-undangan-mini[data-tema="animasi"] .cover-art-svg { animation:simaduLompatCeria 1.8s ease-in-out infinite; }',
     '#myInvitesBox .kartu-undangan-mini[data-tema="animasi"] .kartu-animasi-masuk { animation:simaduPopIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1); }',
@@ -2002,10 +2004,10 @@ window.copyPublicUrl = function () {
     '#myInvitesBox .kartu-undangan-mini[data-tema="minimalis"] .cover-kartu-mini { background:linear-gradient(135deg, #1e293b, #0f172a); }',
     '#myInvitesBox .kartu-undangan-mini[data-tema="minimalis"] .cover-foto-tema, #myInvitesBox .kartu-undangan-mini[data-tema="minimalis"] .cover-art-svg { animation:none; }',
     '#myInvitesBox .kartu-undangan-mini[data-tema="minimalis"] .kartu-animasi-masuk { animation:simaduFadeSaja 0.4s ease; }',
-    '@keyframes simaduLompatCeria { 0%,100% { transform:translateY(0) rotate(0deg); } 50% { transform:translateY(-8px) rotate(-3deg); } }',
-    '@keyframes simaduMengambangHalus { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-5px); } }',
-    '@keyframes simaduPopIn { 0% { opacity:0; transform:scale(0.88); } 100% { opacity:1; transform:scale(1); } }',
-    '@keyframes simaduFadeNaik { 0% { opacity:0; transform:translateY(14px); } 100% { opacity:1; transform:translateY(0); } }',
+    '@keyframes simaduLompatCeria { 0%,100% { transform:translateY(0) rotate(0deg); } 50% { transform:translateY(-6px) rotate(-3deg); } }',
+    '@keyframes simaduMengambangHalus { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-4px); } }',
+    '@keyframes simaduPopIn { 0% { opacity:0; transform:scale(0.9); } 100% { opacity:1; transform:scale(1); } }',
+    '@keyframes simaduFadeNaik { 0% { opacity:0; transform:translateY(10px); } 100% { opacity:1; transform:translateY(0); } }',
     '@keyframes simaduFadeSaja { 0% { opacity:0; } 100% { opacity:1; } }'
   ].join('\n');
   document.head.appendChild(st);
@@ -2193,7 +2195,7 @@ window.copyPublicUrl = function () {
     return 'minimalis';
   }
 
-  function svgIlustrasiTema(jenis, catLabel, accentColor) {
+  function svgIlustrasiTema(jenis, accentColor) {
     var col = accentColor || '#fde047';
     if (jenis === 'animasi') {
       return '<div class="cover-art-svg"><svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="24" stroke="' + col + '" stroke-width="2.5" stroke-dasharray="4 3"/><path d="M22 38c3 5 17 5 20 0" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="25" cy="26" r="3" fill="#fff"/><circle cx="39" cy="26" r="3" fill="#fff"/></svg></div>';
@@ -2214,7 +2216,7 @@ window.copyPublicUrl = function () {
 
     var mediaEl = fotoSrc
       ? '<img class="cover-foto-tema" src="' + escHtml(fotoSrc) + '" alt="' + escHtml(titleText) + '" />'
-      : svgIlustrasiTema(jenis, catLabel, customAccent);
+      : svgIlustrasiTema(jenis, customAccent);
 
     var customBgStyle = customBg
       ? ' style="background:linear-gradient(145deg,' + escHtml(customBg) + ',#0b1324);"'
@@ -2223,10 +2225,10 @@ window.copyPublicUrl = function () {
     return '<div class="kartu-undangan-mini" data-tema="' + escHtml(jenis) + '">' +
       '<div class="cover-kartu-mini kartu-animasi-masuk"' + customBgStyle + '>' +
         mediaEl +
-        '<div style="font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:' + escHtml(customAccent || '#fde047') + ';font-weight:700;margin-bottom:3px;">' + escHtml(catLabel) + '</div>' +
-        '<div style="font-size:16px;font-weight:800;line-height:1.25;">' + escHtml(titleText) + '</div>' +
-        (subText ? '<div style="font-size:12px;opacity:.92;margin-top:4px;">' + escHtml(subText) + '</div>' : '') +
-        '<div style="font-size:10px;opacity:.85;margin-top:8px;">Tema: ' + escHtml(themeLabel) + '</div>' +
+        '<div style="font-size:9px;letter-spacing:1.1px;text-transform:uppercase;color:' + escHtml(customAccent || '#fde047') + ';font-weight:700;margin-bottom:2px;">' + escHtml(catLabel) + '</div>' +
+        '<div style="font-size:14px;font-weight:800;line-height:1.2;">' + escHtml(titleText) + '</div>' +
+        (subText ? '<div style="font-size:11px;opacity:.92;margin-top:2px;">' + escHtml(subText) + '</div>' : '') +
+        '<div style="font-size:9px;opacity:.82;margin-top:5px;">Tema: ' + escHtml(themeLabel) + '</div>' +
       '</div>' +
     '</div>';
   }
@@ -2306,10 +2308,10 @@ window.copyPublicUrl = function () {
     });
 
     if (mergedList.length === 0) {
-      box.innerHTML = '<div class="panel-box" style="text-align:center;padding:18px;border:1px dashed #cbd5e1;border-radius:12px;background:#f8fafc;">' +
-        '<div style="font-weight:700;font-size:15px;margin-bottom:6px;">Belum Ada Link Undangan Aktif</div>' +
-        '<div style="font-size:13px;color:#64748b;margin-bottom:12px;">Pilih tema di Katalog atau buat undangan baru untuk mendapatkan link aktif Anda.</div>' +
-        '<button type="button" class="btn gold" onclick="if(typeof window.panel===\'function\')window.panel(\'home\');else if(typeof panel===\'function\')panel(\'home\');">Lihat Katalog Tema</button>' +
+      box.innerHTML = '<div class="panel-box" style="text-align:center;padding:14px;border:1px dashed #cbd5e1;border-radius:12px;background:#f8fafc;">' +
+        '<div style="font-weight:700;font-size:14px;margin-bottom:4px;">Belum Ada Link Undangan Aktif</div>' +
+        '<div style="font-size:12px;color:#64748b;margin-bottom:10px;">Pilih tema di Katalog atau buat undangan baru untuk mendapatkan link aktif Anda.</div>' +
+        '<button type="button" class="btn gold sm" onclick="if(typeof window.panel===\'function\')window.panel(\'home\');else if(typeof panel===\'function\')panel(\'home\');">Lihat Katalog Tema</button>' +
         '</div>';
       return;
     }
@@ -2352,19 +2354,19 @@ window.copyPublicUrl = function () {
 
       return '<article class="simadu-inv-card">' +
         simaduBuildDynamicCardCover(themeObj, merged, titleText, themeLabel, catLabel, escHtml) +
-        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;margin-bottom:4px;">' +
           '<div>' +
-            '<h3 style="margin:0 0 4px;font-size:16px;font-weight:700;">' + escHtml(titleText) + '</h3>' +
-            '<div style="font-size:12px;color:#475569;">Tema: <b>' + escHtml(themeLabel) + '</b> • ' + escHtml(catLabel) + '</div>' +
+            '<h3 style="margin:0 0 2px;font-size:14px;font-weight:700;">' + escHtml(titleText) + '</h3>' +
+            '<div style="font-size:11px;color:#475569;">Tema: <b>' + escHtml(themeLabel) + '</b> • ' + escHtml(catLabel) + '</div>' +
           '</div>' +
           '<a class="btn sm" href="' + escHtml(fullLink) + '" target="_blank" rel="noopener">Buka Link</a>' +
         '</div>' +
-        '<div style="font-size:12px;color:#334155;margin-bottom:4px;word-break:break-all;">Link Aktif: <a href="' + escHtml(fullLink) + '" target="_blank" rel="noopener" style="color:#0284c7;font-weight:600;text-decoration:none;">' + escHtml(queryLink) + '</a></div>' +
-        '<div style="font-size:12px;margin-bottom:10px;"><span style="font-weight:700;padding:3px 9px;border-radius:999px;background:' + (dur.expired ? '#fee2e2;color:#991b1b;' : '#dcfce7;color:#166534;') + '">' + escHtml(dur.badge) + '</span> <span style="color:#64748b;margin-left:4px;">' + escHtml(dur.detail) + '</span></div>' +
-        '<div style="padding:9px 11px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+        '<div style="font-size:11px;color:#334155;margin-bottom:3px;word-break:break-all;">Link Aktif: <a href="' + escHtml(fullLink) + '" target="_blank" rel="noopener" style="color:#0284c7;font-weight:600;text-decoration:none;">' + escHtml(queryLink) + '</a></div>' +
+        '<div style="font-size:11px;margin-bottom:8px;"><span style="font-weight:700;padding:2px 8px;border-radius:999px;background:' + (dur.expired ? '#fee2e2;color:#991b1b;' : '#dcfce7;color:#166534;') + '">' + escHtml(dur.badge) + '</span> <span style="color:#64748b;margin-left:3px;">' + escHtml(dur.detail) + '</span></div>' +
+        '<div style="padding:7px 9px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
           '<div>' +
-            '<div style="font-size:12px;font-weight:700;color:#0f172a;">Panel Edit Data</div>' +
-            '<div style="font-size:11px;color:#64748b;">Ubah teks, jadwal, lokasi, galeri, atau musik</div>' +
+            '<div style="font-size:11px;font-weight:700;color:#0f172a;">Panel Edit Data</div>' +
+            '<div style="font-size:10px;color:#64748b;">Ubah teks, jadwal, lokasi, galeri, atau musik</div>' +
           '</div>' +
           '<button type="button" class="btn gold sm" onclick="window.openInviteInEditor(' + argLiteral + ')">Edit Data</button>' +
         '</div>' +
