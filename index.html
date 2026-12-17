@@ -1948,23 +1948,25 @@ window.copyPublicUrl = function () {
 
 
 
+
+
 <script id="simadu-undanganku-addon">
 (function () {
-  if (window.__SIMADU_UNDANGANKU_V6__) return;
-  window.__SIMADU_UNDANGANKU_V6__ = true;
+  if (window.__SIMADU_UNDANGANKU_V7__) return;
+  window.__SIMADU_UNDANGANKU_V7__ = true;
 
-  var oldSt = document.getElementById('simadu-undanganku-catalog-css');
+  var oldSt = document.getElementById('simadu-undanganku-theme-cover-css');
   if (oldSt && oldSt.parentNode) oldSt.parentNode.removeChild(oldSt);
 
   var st = document.createElement('style');
-  st.id = 'simadu-undanganku-theme-cover-css';
+  st.id = 'simadu-undanganku-live-cover-css';
   st.textContent = [
     '#myInvitesBox .simadu-inv-card { border:1px solid #e2e8f0; border-radius:12px; overflow:hidden; background:#fff; margin-bottom:14px; box-shadow:0 2px 8px rgba(15,23,42,.04); padding:12px; }',
     '#myInvitesBox .simadu-inv-top { display:flex; gap:12px; align-items:flex-start; }',
-    '#myInvitesBox .simadu-cat-thumb { position:relative !important; flex:0 0 132px !important; width:132px !important; height:196px !important; min-height:196px !important; max-height:196px !important; border-radius:10px; overflow:hidden !important; background:#0f172a; border:1px solid #e2e8f0; box-shadow:0 2px 6px rgba(15,23,42,.08); }',
-    '#myInvitesBox .simadu-cat-iframe { position:absolute; top:0; left:0; width:390px !important; height:580px !important; border:0 !important; transform:scale(0.3385) !important; transform-origin:top left !important; pointer-events:none; display:block; background:transparent; z-index:1; }',
-    '#myInvitesBox .simadu-cat-card-art { position:relative; width:132px; height:196px; display:flex; flex-direction:column; justify-content:space-between; align-items:center; text-align:center; padding:12px 9px; box-sizing:border-box; overflow:hidden; }',
+    '#myInvitesBox .simadu-cat-thumb { position:relative !important; flex:0 0 132px !important; width:132px !important; height:196px !important; min-height:196px !important; max-height:196px !important; border-radius:10px; overflow:hidden !important; background:#0f172a; border:1px solid #cbd5e1; box-shadow:0 2px 6px rgba(15,23,42,.1); }',
+    '#myInvitesBox .simadu-cat-fallback { position:absolute; inset:0; width:132px; height:196px; display:flex; flex-direction:column; justify-content:space-between; align-items:center; text-align:center; padding:12px 9px; box-sizing:border-box; z-index:1; }',
     '#myInvitesBox .simadu-cat-frame-ring { position:absolute; inset:6px; border:1px solid rgba(255,255,255,.35); border-radius:7px; pointer-events:none; }',
+    '#myInvitesBox .simadu-cat-iframe { position:absolute; top:0; left:0; width:390px !important; height:580px !important; border:0 !important; transform:scale(0.3385) !important; transform-origin:top left !important; pointer-events:none; display:block; background:transparent; z-index:2; }',
     '#myInvitesBox .simadu-inv-meta { flex:1; min-width:0; }',
     '@media (max-width:360px) { #myInvitesBox .simadu-inv-top { flex-direction:column; align-items:center; } #myInvitesBox .simadu-inv-meta { width:100%; } }'
   ].join('\n');
@@ -2135,6 +2137,62 @@ window.copyPublicUrl = function () {
     };
   };
 
+  function simaduBuildLiveThemeHtml(mergedData, themeObj) {
+    var rawHtml = '';
+    try {
+      if (typeof buildHtml === 'function') {
+        rawHtml = buildHtml(mergedData, { coverOnly: true, catalogPreview: true }) || '';
+        if (!rawHtml || String(rawHtml).trim().length < 60) {
+          rawHtml = buildHtml(mergedData, { coverOnly: false, catalogPreview: true }) || '';
+        }
+        if (!rawHtml || String(rawHtml).trim().length < 60) {
+          rawHtml = buildHtml(mergedData) || '';
+        }
+      }
+    } catch (_e) {
+      rawHtml = '';
+    }
+
+    if (typeof rawHtml === 'string' && rawHtml.trim().length > 60) {
+      // Pastikan animasi tema tetap berjalan mulus & tidak ada scroll/interaksi mengganggu di thumbnail
+      var injectStyle = '<style>html,body{margin:0!important;padding:0!important;overflow:hidden!important;width:390px!important;min-height:580px!important;}</style>';
+      if (rawHtml.indexOf('</head>') !== -1) {
+        return rawHtml.replace('</head>', injectStyle + '</head>');
+      }
+      return injectStyle + rawHtml;
+    }
+
+    // Jika buildHtml tidak mengembalikan string penuh, bangun dokumen mini beranimasi dari data tema
+    var bgColor = mergedData.bg || (themeObj && themeObj.bg) || '#0f3d2e';
+    var accentColor = mergedData.accent || (themeObj && themeObj.accent) || '#d4af37';
+    var titleText = mergedData.title || mergedData.edTitle || mergedData.name || (themeObj && themeObj.name) || 'Undangan Digital';
+    var subText = mergedData.subtitle || mergedData.couple || mergedData.org || '';
+    var catLabel = (themeObj && themeObj.cat) || mergedData.category || 'Undangan Digital';
+    var escMini = function (v) {
+      return String(v === undefined || v === null ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    };
+
+    return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>' +
+      'html,body{margin:0;padding:0;width:390px;height:580px;overflow:hidden;font-family:sans-serif;background:linear-gradient(165deg,' + escMini(bgColor) + ' 0%,#090d16 100%);color:#fff;}' +
+      '@keyframes floatSpark{0%,100%{transform:translateY(0) scale(1);opacity:.55}50%{transform:translateY(-14px) scale(1.25);opacity:1}}' +
+      '@keyframes pulseGlow{0%,100%{box-shadow:0 0 0 0 ' + escMini(accentColor) + '44}50%{box-shadow:0 0 24px 4px ' + escMini(accentColor) + '55}}' +
+      '.wrap{position:relative;width:100%;height:100%;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:34px 24px;box-sizing:border-box;}' +
+      '.ring{position:absolute;inset:14px;border:1.5px solid ' + escMini(accentColor) + '88;border-radius:18px;animation:pulseGlow 3s ease-in-out infinite;pointer-events:none;}' +
+      '.dot{position:absolute;width:8px;height:8px;border-radius:50%;background:' + escMini(accentColor) + ';animation:floatSpark 3.2s ease-in-out infinite;}' +
+      '.d1{top:42px;left:36px;animation-delay:0s}.d2{top:74px;right:40px;animation-delay:.8s}.d3{bottom:96px;left:48px;animation-delay:1.5s}.d4{bottom:64px;right:34px;animation-delay:2.1s}' +
+      '.cat{font-size:12px;letter-spacing:2.4px;text-transform:uppercase;color:' + escMini(accentColor) + ';font-weight:700;z-index:2;}' +
+      '.main{z-index:2;display:flex;flex-direction:column;gap:10px;align-items:center;}' +
+      '.title{font-size:28px;font-weight:800;line-height:1.22;text-shadow:0 2px 12px rgba(0,0,0,.55);}' +
+      '.sub{font-size:15px;opacity:.92;max-width:320px;line-height:1.35;}' +
+      '.foot{font-size:12px;letter-spacing:1.2px;opacity:.85;border-top:1px solid rgba(255,255,255,.22);padding-top:10px;width:80%;z-index:2;}' +
+      '</style></head><body><div class="wrap"><div class="ring"></div><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="dot d4"></span>' +
+      '<div class="cat">' + escMini(catLabel) + '</div>' +
+      '<div class="main"><div class="title">' + escMini(titleText) + '</div>' + (subText ? '<div class="sub">' + escMini(subText) + '</div>' : '') + '</div>' +
+      '<div class="foot">' + escMini((themeObj && (themeObj.name || themeObj.code)) || '') + '</div>' +
+      '</div></body></html>';
+  }
+
   function simaduRenderMyInvitesImpl() {
     var box = document.getElementById('myInvitesBox') ||
               document.getElementById('myInvitesList') ||
@@ -2218,6 +2276,8 @@ window.copyPublicUrl = function () {
       return;
     }
 
+    var iframeJobs = [];
+
     box.innerHTML = mergedList.map(function (entry, idx) {
       var rawInv = entry.rawInv || {};
       var slug = entry.slug || ('undangan-' + (idx + 1));
@@ -2261,37 +2321,31 @@ window.copyPublicUrl = function () {
       var fullLink = window.buildInvitePublicHref(slug);
       var dur = window.formatRemainingDuration(rawInv, fromMap, fromDraft);
 
-      var previewSrcDoc = '';
-      try {
-        if (typeof buildHtml === 'function') {
-          previewSrcDoc = buildHtml(mergedData, { coverOnly: true, catalogPreview: true });
-        }
-      } catch (_e) {
-        previewSrcDoc = '';
-      }
+      var thumbId = 'simadu-thumb-' + idx + '-' + String(slug).replace(/[^a-zA-Z0-9_-]/g, '');
+      iframeJobs.push({
+        thumbId: thumbId,
+        htmlDoc: simaduBuildLiveThemeHtml(mergedData, themeObj)
+      });
 
-      var hasHtmlPreview = typeof previewSrcDoc === 'string' && previewSrcDoc.trim().length > 60;
       var bgStyleAttr = bgImage
         ? 'background:linear-gradient(180deg,rgba(15,23,42,.35),rgba(15,23,42,.72)),url(' + escHtml(bgImage) + ') center/cover no-repeat;'
         : 'background:linear-gradient(165deg,' + escHtml(bgColor) + ' 0%,#0f172a 100%);';
-
-      var cardArtHtml =
-        '<div class="simadu-cat-card-art" style="' + bgStyleAttr + '">' +
-          '<div class="simadu-cat-frame-ring" style="border-color:' + escHtml(accentColor) + '66;"></div>' +
-          '<div style="font-size:8px;letter-spacing:.9px;text-transform:uppercase;color:' + escHtml(accentColor) + ';font-weight:700;z-index:2;">' + escHtml(catLabel) + '</div>' +
-          '<div style="z-index:2;padding:0 2px;">' +
-            '<div style="font-size:12px;font-weight:700;line-height:1.25;color:#ffffff;text-shadow:0 1px 4px rgba(0,0,0,.55);">' + escHtml(titleText) + '</div>' +
-            (subText ? '<div style="font-size:9px;color:#f8fafc;opacity:.92;margin-top:3px;line-height:1.2;">' + escHtml(subText) + '</div>' : '') +
-          '</div>' +
-          '<div style="font-size:8px;color:#e2e8f0;opacity:.9;z-index:2;border-top:1px solid rgba(255,255,255,.22);padding-top:4px;width:100%;">' + escHtml(themeLabel) + '</div>' +
-        '</div>' +
-        (hasHtmlPreview ? '<iframe class="simadu-cat-iframe" srcdoc="' + escHtml(previewSrcDoc) + '" loading="lazy"></iframe>' : '');
 
       var argLiteral = JSON.stringify(slug).replace(/"/g, '&quot;');
 
       return '<article class="simadu-inv-card">' +
         '<div class="simadu-inv-top">' +
-          '<div class="simadu-cat-thumb" data-code="' + escHtml(mergedData.themeCode) + '">' + cardArtHtml + '</div>' +
+          '<div class="simadu-cat-thumb" id="' + escHtml(thumbId) + '" data-code="' + escHtml(mergedData.themeCode) + '">' +
+            '<div class="simadu-cat-fallback" style="' + bgStyleAttr + '">' +
+              '<div class="simadu-cat-frame-ring" style="border-color:' + escHtml(accentColor) + '66;"></div>' +
+              '<div style="font-size:8px;letter-spacing:.9px;text-transform:uppercase;color:' + escHtml(accentColor) + ';font-weight:700;">' + escHtml(catLabel) + '</div>' +
+              '<div style="padding:0 2px;">' +
+                '<div style="font-size:12px;font-weight:700;line-height:1.25;color:#ffffff;text-shadow:0 1px 4px rgba(0,0,0,.55);">' + escHtml(titleText) + '</div>' +
+                (subText ? '<div style="font-size:9px;color:#f8fafc;opacity:.92;margin-top:3px;line-height:1.2;">' + escHtml(subText) + '</div>' : '') +
+              '</div>' +
+              '<div style="font-size:8px;color:#e2e8f0;opacity:.9;border-top:1px solid rgba(255,255,255,.22);padding-top:4px;width:100%;">' + escHtml(themeLabel) + '</div>' +
+            '</div>' +
+          '</div>' +
           '<div class="simadu-inv-meta">' +
             '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap;margin-bottom:5px;">' +
               '<h3 class="card-title" style="margin:0;font-size:15px;font-weight:700;">' + escHtml(titleText) + '</h3>' +
@@ -2308,6 +2362,19 @@ window.copyPublicUrl = function () {
         '</div>' +
       '</article>';
     }).join('');
+
+    // Pasang iframe srcdoc langsung via DOM agar isi tema & animasi ter-render penuh
+    iframeJobs.forEach(function (job) {
+      try {
+        var host = document.getElementById(job.thumbId);
+        if (!host || !job.htmlDoc) return;
+        var ifr = document.createElement('iframe');
+        ifr.className = 'simadu-cat-iframe';
+        ifr.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+        ifr.srcdoc = job.htmlDoc;
+        host.appendChild(ifr);
+      } catch (_e) {}
+    });
   }
 
   window.renderMyInvites = simaduRenderMyInvitesImpl;
