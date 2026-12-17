@@ -1021,278 +1021,184 @@ body {
             if (/<\/body>/i.test(custom)) custom = custom.replace(/<\/body>/i, ytBlock + '
 <script id="simadu-undanganku-edit-js">
 (function () {
-  if (window.__SIMADU_UNDANGANKU_EDIT_V3__) return;
-  window.__SIMADU_UNDANGANKU_EDIT_V3__ = true;
-
-  var REGISTRY_BY_SLUG = {};
-
-  function normalizeSlug(raw) {
+  if (window.__SIMADU_UNDANGANKU_EDIT_V4__) return;
+  window.__SIMADU_UNDANGANKU_EDIT_V4__ = true;
+  var REGISTRY = {};
+  function normSlug(raw) {
     var s = String(raw || '').trim();
     if (!s) return '';
     try {
       if (s.indexOf('http://') === 0 || s.indexOf('https://') === 0 || s.indexOf('?') === 0 || s.indexOf('/') === 0) {
         var u = new URL(s, window.location.origin);
         var q = u.searchParams.get('u') || u.searchParams.get('slug') || u.searchParams.get('id');
-        if (q) s = q;
-        else s = u.pathname;
+        s = q ? q : u.pathname;
       }
     } catch (_e) {}
     return String(s).replace(/^\/+|\/+$/g, '').trim();
   }
-
-  function scanObjectForSlug(obj, targetSlug, seen) {
+  function scanObj(obj, target, seen) {
     if (!obj || typeof obj !== 'object') return null;
     if (!seen) seen = new Set();
     if (seen.has(obj)) return null;
     seen.add(obj);
-
-    var candSlug = normalizeSlug(obj.slug || obj.invite_slug || obj.custom_slug || obj.id || obj.code || '');
-    if (targetSlug && candSlug && (candSlug === targetSlug || candSlug.endsWith('/' + targetSlug))) {
-      return obj;
-    }
-
+    var cand = normSlug(obj.slug || obj.invite_slug || obj.custom_slug || obj.id || obj.code || '');
+    if (target && cand && (cand === target || cand.slice(-target.length - 1) === '/' + target)) return obj;
     if (Array.isArray(obj)) {
       for (var i = 0; i < obj.length; i++) {
-        var res = scanObjectForSlug(obj[i], targetSlug, seen);
-        if (res) return res;
+        var r = scanObj(obj[i], target, seen);
+        if (r) return r;
       }
     } else {
       var keys = Object.keys(obj);
       for (var k = 0; k < keys.length; k++) {
         var v = obj[keys[k]];
         if (v && typeof v === 'object') {
-          var res2 = scanObjectForSlug(v, targetSlug, seen);
-          if (res2) return res2;
+          var r2 = scanObj(v, target, seen);
+          if (r2) return r2;
         }
       }
     }
     return null;
   }
-
-  function findRealInviteRecord(slug) {
-    var cleanSlug = normalizeSlug(slug);
-    if (cleanSlug && REGISTRY_BY_SLUG[cleanSlug]) {
-      return REGISTRY_BY_SLUG[cleanSlug];
-    }
-
-    // 1. Cek variabel global umum di window
-    var globals = [
-      window.invites, window.myInvites, window.userInvites, window.allInvites,
-      window.undanganList, window.dataUndangan, window.savedInvites,
-      window.DB, window.db, window.state, window.appState
-    ];
+  function findRecord(slug) {
+    var c = normSlug(slug);
+    if (c && REGISTRY[c]) return REGISTRY[c];
+    var globals = [window.invites, window.myInvites, window.userInvites, window.allInvites, window.undanganList, window.dataUndangan, window.savedInvites, window.DB, window.db, window.state, window.appState];
     for (var g = 0; g < globals.length; g++) {
-      var hit = scanObjectForSlug(globals[g], cleanSlug, new Set());
-      if (hit) return hit;
+      var h = scanObj(globals[g], c, new Set());
+      if (h) return h;
     }
-
-    // 2. Cek seluruh localStorage
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var key = localStorage.key(i);
         if (!key) continue;
         var raw = localStorage.getItem(key);
-        if (!raw || (cleanSlug && raw.indexOf(cleanSlug) === -1)) continue;
+        if (!raw || (c && raw.indexOf(c) === -1)) continue;
         try {
           var parsed = JSON.parse(raw);
-          var found = scanObjectForSlug(parsed, cleanSlug, new Set());
+          var found = scanObj(parsed, c, new Set());
           if (found) return found;
         } catch (_e) {}
       }
     } catch (_e) {}
-
-    // 3. Cek sessionStorage
-    try {
-      for (var j = 0; j < sessionStorage.length; j++) {
-        var skey = sessionStorage.key(j);
-        if (!skey) continue;
-        var sraw = sessionStorage.getItem(skey);
-        if (!sraw || (cleanSlug && sraw.indexOf(cleanSlug) === -1)) continue;
-        try {
-          var sparsed = JSON.parse(sraw);
-          var sfound = scanObjectForSlug(sparsed, cleanSlug, new Set());
-          if (sfound) return sfound;
-        } catch (_e) {}
-      }
-    } catch (_e) {}
-
-    return cleanSlug ? { slug: cleanSlug } : null;
+    return c ? { slug: c } : null;
   }
-
-  function flattenRecord(obj, prefix, out) {
+  function flatten(obj, prefix, out) {
     if (!out) out = {};
     if (!obj || typeof obj !== 'object') return out;
     var keys = Object.keys(obj);
     for (var i = 0; i < keys.length; i++) {
       var k = keys[i];
       var val = obj[k];
-      var fullKey = prefix ? (prefix + '.' + k) : k;
+      var fk = prefix ? (prefix + '.' + k) : k;
       if (val !== null && typeof val === 'object' && !Array.isArray(val)) {
-        flattenRecord(val, fullKey, out);
+        flatten(val, fk, out);
       } else if (val !== undefined && val !== null && typeof val !== 'function') {
         out[k.toLowerCase()] = val;
-        out[fullKey.toLowerCase()] = val;
+        out[fk.toLowerCase()] = val;
       }
     }
     return out;
   }
-
-  function fillEditorWithInviteData(record, fallbackSlug) {
-    var cleanSlug = normalizeSlug(
-      fallbackSlug ||
-      (record && (record.slug || record.invite_slug || record.custom_slug || record.id)) ||
-      ''
-    );
-    var baseObj = Object.assign({}, record || {});
-    if (cleanSlug && !baseObj.slug) baseObj.slug = cleanSlug;
-
+  function fillEditor(rec, fallbackSlug) {
+    var cleanSlug = normSlug(fallbackSlug || (rec && (rec.slug || rec.invite_slug || rec.custom_slug || rec.id)) || '');
+    var data = Object.assign({}, rec || {});
+    if (cleanSlug && !data.slug) data.slug = cleanSlug;
     try {
       window.editingSlug = cleanSlug;
       window.activeInviteSlug = cleanSlug;
-      window.currentInvite = baseObj;
-      window.currentEditInvite = baseObj;
-      window.draftInvite = baseObj;
-      if (baseObj.theme || baseObj.tema || baseObj.template || baseObj.themeId) {
-        window.selectedTheme = baseObj.theme || baseObj.tema || baseObj.template || baseObj.themeId;
+      window.currentInvite = data;
+      window.currentEditInvite = data;
+      window.draftInvite = data;
+      if (data.theme || data.tema || data.template || data.themeId) {
+        window.selectedTheme = data.theme || data.tema || data.template || data.themeId;
       }
-    } catch (_e) {}
-
-    try {
       localStorage.setItem('SIMADU_EDIT_SLUG', cleanSlug);
       localStorage.setItem('simadu_edit_slug', cleanSlug);
-      localStorage.setItem('SIMADU_ACTIVE_EDIT_INVITE', JSON.stringify(baseObj));
-      localStorage.setItem('simadu_active_edit_invite', JSON.stringify(baseObj));
+      localStorage.setItem('SIMADU_ACTIVE_EDIT_INVITE', JSON.stringify(data));
+      localStorage.setItem('simadu_active_edit_invite', JSON.stringify(data));
     } catch (_e) {}
-
-    var flat = flattenRecord(baseObj, '', {});
-    var editorSec = document.getElementById('editor') || document.querySelector('[data-panel="editor"]') || document;
-
-    var aliasMap = {
-      slug: ['slug', 'invite_slug', 'custom_slug', 'editslug', 'linkslug', 'urlslug'],
-      title: ['title', 'judul', 'acara', 'nama_acara', 'namaacara', 'event_title', 'eventname', 'heading', 'nama', 'mempelai', 'pengantin'],
+    var flat = flatten(data, '', {});
+    var root = document.getElementById('editor') || document;
+    var map = {
+      slug: ['slug', 'invite_slug', 'custom_slug', 'editslug', 'linkslug'],
+      title: ['title', 'judul', 'acara', 'nama_acara', 'namaacara', 'event_title', 'eventname', 'heading', 'nama'],
       date: ['date', 'tanggal', 'tgl', 'event_date', 'eventdate', 'waktu', 'hari', 'jam'],
-      location: ['location', 'lokasi', 'tempat', 'alamat', 'venue', 'gedung', 'maps', 'map_url'],
+      location: ['location', 'lokasi', 'tempat', 'alamat', 'venue', 'gedung', 'maps'],
       host: ['host', 'keluarga', 'pengundang', 'penyelenggara', 'orang_tua', 'ortu'],
-      notes: ['notes', 'catatan', 'deskripsi', 'keterangan', 'pesan', 'quote', 'salam', 'turut_mengundang', 'turutmengundang'],
-      youtube: ['youtube', 'yt', 'music', 'musik', 'music_url', 'musicurl', 'youtube_url', 'song', 'audio'],
+      notes: ['notes', 'catatan', 'deskripsi', 'keterangan', 'pesan', 'quote', 'salam', 'turut_mengundang'],
+      youtube: ['youtube', 'yt', 'music', 'musik', 'music_url', 'musicurl', 'youtube_url', 'song'],
       theme: ['theme', 'tema', 'template', 'theme_id', 'themeid', 'kategori']
     };
-
-    var inputs = editorSec.querySelectorAll('input, textarea, select');
-    inputs.forEach(function (el) {
+    var fields = root.querySelectorAll('input, textarea, select');
+    fields.forEach(function (el) {
       if (el.type === 'file' || el.type === 'button' || el.type === 'submit') return;
-      var ident = [
-        el.id || '',
-        el.name || '',
-        el.getAttribute('data-field') || '',
-        el.getAttribute('placeholder') || ''
-      ].join(' ').toLowerCase();
-
-      var matchedVal = undefined;
-      Object.keys(aliasMap).some(function (canon) {
-        var aliases = aliasMap[canon];
-        var hitAlias = aliases.some(function (al) {
-          return ident.indexOf(al.replace(/_/g, '')) !== -1 || ident.indexOf(al) !== -1;
-        });
-        if (!hitAlias) return false;
-
-        if (canon === 'slug' && cleanSlug) {
-          matchedVal = cleanSlug;
-          return true;
-        }
+      var ident = [el.id || '', el.name || '', el.getAttribute('data-field') || '', el.getAttribute('placeholder') || ''].join(' ').toLowerCase();
+      var val = undefined;
+      Object.keys(map).some(function (canon) {
+        var aliases = map[canon];
+        var ok = aliases.some(function (al) { return ident.indexOf(al.replace(/_/g, '')) !== -1 || ident.indexOf(al) !== -1; });
+        if (!ok) return false;
+        if (canon === 'slug' && cleanSlug) { val = cleanSlug; return true; }
         for (var a = 0; a < aliases.length; a++) {
-          var key = aliases[a].toLowerCase();
-          if (flat[key] !== undefined && flat[key] !== '') {
-            matchedVal = flat[key];
-            return true;
-          }
+          var fk = aliases[a].toLowerCase();
+          if (flat[fk] !== undefined && flat[fk] !== '') { val = flat[fk]; return true; }
         }
         return false;
       });
-
-      if (matchedVal !== undefined && matchedVal !== null) {
-        var strVal = Array.isArray(matchedVal) ? matchedVal.join(', ') : (
-          typeof matchedVal === 'object' ? JSON.stringify(matchedVal) : String(matchedVal)
-        );
+      if (val !== undefined && val !== null) {
+        var sVal = Array.isArray(val) ? val.join(', ') : (typeof val === 'object' ? JSON.stringify(val) : String(val));
         if (el.tagName === 'SELECT') {
-          var opts = Array.from(el.options || []);
-          var foundOpt = opts.find(function (o) {
-            return o.value === strVal || o.textContent.trim().toLowerCase() === strVal.toLowerCase();
-          });
-          if (foundOpt) el.value = foundOpt.value;
+          var opt = Array.from(el.options || []).find(function (o) { return o.value === sVal || o.textContent.trim().toLowerCase() === sVal.toLowerCase(); });
+          if (opt) el.value = opt.value;
         } else {
-          el.value = strVal;
+          el.value = sVal;
         }
         el.dispatchEvent(new Event('input', { bubbles: true }));
         el.dispatchEvent(new Event('change', { bubbles: true }));
       }
     });
-
-    // Panggil fungsi pemuat data editor bawaan jika tersedia
     ['loadEditorForm', 'fillEditorForm', 'openEditorForInvite', 'editInviteBySlug', 'renderEditor', 'updatePreview'].forEach(function (fn) {
       if (typeof window[fn] === 'function') {
-        try { window[fn](baseObj, cleanSlug); } catch (_e) {
-          try { window[fn](cleanSlug); } catch (_e2) {
-            try { window[fn](); } catch (_e3) {}
-          }
-        }
+        try { window[fn](data, cleanSlug); } catch (_e) { try { window[fn](cleanSlug); } catch (_e2) { try { window[fn](); } catch (_e3) {} } }
       }
     });
   }
-
-  window.simaduOpenRealInviteEditor = function (slug, explicitRecord) {
-    var cleanSlug = normalizeSlug(slug || (explicitRecord && (explicitRecord.slug || explicitRecord.id)) || '');
-    var rec = explicitRecord || findRealInviteRecord(cleanSlug);
-    if (cleanSlug && rec && typeof rec === 'object') {
-      REGISTRY_BY_SLUG[cleanSlug] = rec;
-    }
-    fillEditorWithInviteData(rec, cleanSlug);
-
-    if (typeof window.panel === 'function') {
-      window.panel('editor');
-    } else if (typeof panel === 'function') {
-      panel('editor');
-    } else {
-      document.querySelectorAll('.panel').forEach(function (sec) {
-        sec.classList.toggle('active', sec.id === 'editor');
-      });
-    }
-
-    setTimeout(function () {
-      fillEditorWithInviteData(rec, cleanSlug);
-    }, 60);
+  window.simaduEditActiveLink = function (slug, explicitRec) {
+    var c = normSlug(slug || (explicitRec && (explicitRec.slug || explicitRec.id)) || '');
+    var rec = explicitRec || findRecord(c);
+    if (c && rec && typeof rec === 'object') REGISTRY[c] = rec;
+    fillEditor(rec, c);
+    if (typeof window.panel === 'function') { window.panel('editor'); }
+    else if (typeof panel === 'function') { panel('editor'); }
+    else { document.querySelectorAll('.panel').forEach(function (sec) { sec.classList.toggle('active', sec.id === 'editor'); }); }
+    setTimeout(function () { fillEditor(rec, c); }, 60);
   };
-
-  function extractSlugFromCard(card, bukaBtn) {
-    var text = card ? (card.textContent || '') : '';
-    var m1 = text.match(/\(\s*\/([a-zA-Z0-9._-]+)\s*\)/);
-    if (m1 && m1[1]) return normalizeSlug(m1[1]);
-    var m2 = text.match(/\/([a-zA-Z0-9._-]+-[a-zA-Z0-9._-]+)/);
-    if (m2 && m2[1]) return normalizeSlug(m2[1]);
-    if (bukaBtn) {
-      var href = bukaBtn.getAttribute('href') || bukaBtn.getAttribute('data-slug') || '';
-      var s = normalizeSlug(href);
+  function pickSlug(card, btn) {
+    var t = card ? (card.textContent || '') : '';
+    var m1 = t.match(/\(\s*\/([a-zA-Z0-9._-]+)\s*\)/);
+    if (m1 && m1[1]) return normSlug(m1[1]);
+    var m2 = t.match(/\/([a-zA-Z0-9._-]+-[a-zA-Z0-9._-]+)/);
+    if (m2 && m2[1]) return normSlug(m2[1]);
+    if (btn) {
+      var h = btn.getAttribute('href') || btn.getAttribute('data-slug') || '';
+      var s = normSlug(h);
       if (s && s.indexOf('index.html') === -1) return s;
     }
     return '';
   }
-
-  function injectEditButtonsIntoUndanganKu() {
+  function wireButtons() {
     var sec = document.getElementById('undanganku') || document.body;
     if (!sec) return;
-
     var btns = sec.querySelectorAll('a, button');
     btns.forEach(function (btn) {
       if (btn.classList.contains('simadu-edit-pill')) return;
       var txt = (btn.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
-      if (!txt.includes('buka') && !txt.includes('link')) return;
-
+      if (txt.indexOf('buka') === -1 && txt.indexOf('link') === -1) return;
       var parent = btn.parentElement;
       if (!parent || parent.querySelector('.simadu-edit-pill')) return;
-
       var card = btn.closest('div, li, article') || parent;
-      var slug = extractSlugFromCard(card, btn) || extractSlugFromCard(sec, btn);
-
+      var slug = pickSlug(card, btn) || pickSlug(sec, btn);
       var editBtn = document.createElement('button');
       editBtn.type = 'button';
       editBtn.className = 'simadu-edit-pill';
@@ -1300,41 +1206,33 @@ body {
       editBtn.addEventListener('click', function (ev) {
         ev.preventDefault();
         ev.stopPropagation();
-        window.simaduOpenRealInviteEditor(slug);
+        window.simaduEditActiveLink(slug);
       });
-
       parent.insertBefore(editBtn, btn);
     });
   }
-
   ['renderMyInvites', 'drawMyInvites', 'renderUndanganku', 'panel'].forEach(function (fnName) {
-    if (typeof window[fnName] === 'function' && !window[fnName].__simaduV3Hooked) {
+    if (typeof window[fnName] === 'function' && !window[fnName].__simaduV4Hooked) {
       var orig = window[fnName];
       var wrapped = function () {
         var r = orig.apply(this, arguments);
-        injectEditButtonsIntoUndanganKu();
-        setTimeout(injectEditButtonsIntoUndanganKu, 40);
+        wireButtons();
+        setTimeout(wireButtons, 40);
         return r;
       };
-      wrapped.__simaduV3Hooked = true;
+      wrapped.__simaduV4Hooked = true;
       window[fnName] = wrapped;
     }
   });
-
-  injectEditButtonsIntoUndanganKu();
+  wireButtons();
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', injectEditButtonsIntoUndanganKu, { once: true });
-  }
-  window.addEventListener('load', function () {
-    injectEditButtonsIntoUndanganKu();
-    setTimeout(injectEditButtonsIntoUndanganKu, 120);
-  }, { once: true });
-
-  var mo = new MutationObserver(function () {
-    injectEditButtonsIntoUndanganKu();
-  });
+    document.addEventListener('DOMContentLoaded', wireButtons, { once: true });
+  } else { wireButtons(); }
+  window.addEventListener('load', function () { wireButtons(); setTimeout(wireButtons, 120); }, { once: true });
+  var mo = new MutationObserver(function () { wireButtons(); });
   mo.observe(document.documentElement || document.body, { childList: true, subtree: true });
 })();
+].join("\n");
 </script>
 </body>');
             else custom += ytBlock;
