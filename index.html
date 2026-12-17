@@ -1617,11 +1617,24 @@
 
       window.readHtmlFile = inp => { const f = inp.files && inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = e => { document.getElementById('impHtml').value = e.target.result; if (!document.getElementById('impName').value) document.getElementById('impName').value = f.name.replace(/\.(html|htm)$/i,''); window.previewImportHtml(); }; r.readAsText(f); };
       window.previewImportHtml = () => { document.getElementById('impPreviewFrame').srcdoc = buildHtml({ cat: document.getElementById('impCat').value, name: document.getElementById('impName').value || 'Preview', bg: document.getElementById('impBg').value, accent: document.getElementById('impAccent').value, html: document.getElementById('impHtml').value }); };
+      function buildPureThemeHtml(themeObj) {
+        const bg = esc((themeObj && themeObj.bg) || '#0C4A6E');
+        const ac = esc((themeObj && themeObj.accent) || '#7DD3FC');
+        const title = esc((themeObj && (themeObj.title || themeObj.name)) || 'Tema Undangan');
+        const cat = esc((themeObj && themeObj.cat) || 'Undangan Digital');
+        return (
+          '<!doctype html>\n<html lang="id">\n<head>\n<meta charset="utf-8">\n' +
+          '<meta name="viewport" content="width=device-width,initial-scale=1">\n' +
+          '<title>' + title + '</title>\n' +
+          '<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:' + bg + ';color:' + ac + ';font-family:sans-serif;text-align:center;padding:24px}.box{max-width:480px;width:100%;padding:28px;border:1px solid ' + ac + ';border-radius:16px}small{letter-spacing:.14em;text-transform:uppercase;display:block;margin-bottom:8px}h1{margin:0;color:#fff;font-size:24px}</style>\n' +
+          '</head>\n<body>\n<div class="box">\n<small>' + cat + '</small>\n<h1>' + title + '</h1>\n</div>\n</body>\n</html>'
+        );
+      }
       function extractThemeHtmlContent(themeObj) {
         if (!themeObj) return '';
-        const raw = String(themeObj.html || '').trim();
-        if (raw.length > 20) return raw;
-        return buildHtml(themeObj, { coverOnly: false, guestName: 'Tamu Kehormatan' });
+        const raw = String(themeObj.html || '');
+        if (raw.trim().length > 0) return raw;
+        return buildPureThemeHtml(themeObj);
       }
       function triggerFileDownload(filename, content, ext) {
         const safeName = (filename || 'tema').toLowerCase().replace(/[^a-z0-9-_]+/g, '-').replace(/^-+|-+$/g, '') || 'tema';
@@ -1643,7 +1656,7 @@
       };
       window.downloadThemeHtmlOnly = function () {
         const impEl = document.getElementById('impHtml');
-        if (currentAdminTab === 'import' && impEl && impEl.value.trim().length > 0) {
+        if (currentAdminTab === 'import' && impEl && impEl.value.length > 0) {
           const nm = (document.getElementById('impName') && document.getElementById('impName').value.trim()) || 'tema-import';
           return triggerFileDownload(nm, impEl.value, '.html');
         }
