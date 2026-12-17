@@ -1524,8 +1524,12 @@ function renderMyInvites() {
     const secs = Math.floor((diff % 60000) / 1000);
     return 'Sisa ' + days + 'h ' + hrs + 'j ' + mins + 'm ' + secs + 'd';
   };
-  box.innerHTML = list.map((inv, idx) => {
+  box.innerHTML = list.map((inv) => {
     const curTheme = inv.themeCode || inv.theme || (inv.data && inv.data.themeCode) || '';
+    const themeObj = themes.find(t => (t.code || t.id || t.slug) === curTheme) || themes[0] || {};
+    const activeThemeLabel = themeObj.name || themeObj.title || curTheme || 'Tema Default';
+    const activeCatLabel = themeObj.cat || inv.category || '';
+    const previewHtml = (typeof buildHtml === 'function') ? buildHtml(Object.assign({ title: inv.title || 'Undangan', themeCode: curTheme }, inv.data || {}), { catalogPreview: true }) : '';
     const optsHtml = themes.map(t => {
       const code = t.code || t.id || t.slug || '';
       const label = t.name || t.title || code;
@@ -1534,17 +1538,21 @@ function renderMyInvites() {
     }).join('');
     const safeSlug = encodeURIComponent(inv.slug || '');
     const jsSlug = JSON.stringify(String(inv.slug || ''));
-    return '<div class="item-row" style="display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:10px;">' +
+    return '<div class="item-row" style="display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid #cbd5e1;border-radius:12px;margin-bottom:14px;background:#fff;">' +
+      '<div style="position:relative;height:150px;border-radius:10px;overflow:hidden;border:1px solid #e2e8f0;background:#0f172a;">' +
+        '<iframe srcdoc="' + esc(previewHtml) + '" style="width:200%;height:200%;transform:scale(0.5);transform-origin:0 0;border:0;pointer-events:none;" loading="lazy"></iframe>' +
+      '</div>' +
       '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
         '<div><b>' + esc(inv.title || 'Undangan Aktif') + '</b><br>' +
-        '<small>Link: <code>?u=' + esc(inv.slug || '') + '</code></small><br>' +
-        '<small class="invite-countdown" data-exp="' + (Number(inv.expiresAt) || '') + '" data-vip="' + (inv.isVip ? '1' : '0') + '" style="color:#166534;font-weight:600;">' + fmtCountdown(inv) + '</small></div>' +
+        '<small style="display:inline-block;margin-top:2px;padding:2px 8px;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-weight:600;">Tema: ' + esc(activeThemeLabel) + (activeCatLabel ? ' • ' + esc(activeCatLabel) : '') + '</small><br>' +
+        '<small>Link Tetap: <code>?u=' + esc(inv.slug || '') + '</code></small><br>' +
+        '<small class="invite-countdown" style="color:#166534;font-weight:600;">' + fmtCountdown(inv) + '</small></div>' +
         '<a class="btn gold sm" target="_blank" href="?u=' + safeSlug + '">Buka Link</a>' +
       '</div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
         '<button type="button" class="btn sm" onclick="openEditorForSlug(' + jsSlug + ')">Edit Data</button>' +
-        '<select class="input sm" style="max-width:220px;" onchange="changeInviteThemeKeepSlug(' + jsSlug + ', this.value)">' +
-          '<option value="">-- Ganti Tema (Link Tetap) --</option>' + optsHtml +
+        '<select class="input sm" style="max-width:240px;" onchange="changeInviteThemeKeepSlug(' + jsSlug + ', this.value)">' +
+          '<option value="">-- Ganti Jenis Tema (Link Tetap) --</option>' + optsHtml +
         '</select>' +
       '</div>' +
     '</div>';
@@ -1566,9 +1574,33 @@ window.openEditorForSlug = function (slug) {
     const rawMap = JSON.parse(localStorage.getItem('SIMADU_INVITE_BY_SLUG_V1') || '{}');
     const inv = list.find(x => x && x.slug === slug) || (rawMap && rawMap[slug]) || null;
     if (inv) {
+      const curTheme = inv.themeCode || inv.theme || (inv.data && inv.data.themeCode) || '';
+      if (curTheme && Array.isArray(DB.themes)) {
+        const found = DB.themes.find(t => (t.code || t.id || t.slug) === curTheme);
+        if (found) selectedTheme = found;
+      }
+      if (typeof panel === 'function') panel('editor');
       const slugEl = document.getElementById('edSlug');
-      if (slugEl) slugEl.value = inv.slug;
-      if (typeof loadInviteToEditor === 'function') loadInviteToEditor(inv);
+      if (slugEl) slugEl.value = inv.slug || '';
+      const themeSel = document.getElementById('edThemeSelect');
+      if (themeSel && curTheme) {
+        themeSel.value = curTheme;
+        if (typeof window.onEditorThemeChange === 'function') window.onEditorThemeChange();
+      }
+      const payload = (inv.data && typeof inv.data === 'object') ? inv.data : inv;
+      Object.keys(payload || {}).forEach(k => {
+        const el = document.getElementById(k);
+        if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) {
+          if (el.type === 'checkbox') el.checked = Boolean(payload[k]);
+          else if (typeof payload[k] === 'string' || typeof payload[k] === 'number') el.value = String(payload[k]);
+        }
+      });
+      if (inv.title && document.getElementById('edTitle') && !document.getElementById('edTitle').value) {
+        document.getElementById('edTitle').value = inv.title;
+      }
+      if (typeof updatePublicUrlBox === 'function') updatePublicUrlBox();
+      if (typeof updateEditorPreview === 'function') updateEditorPreview();
+      return;
     }
   } catch (e) {}
   if (typeof panel === 'function') panel('editor');
