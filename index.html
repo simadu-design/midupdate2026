@@ -1355,14 +1355,24 @@
         const guest = encodeURIComponent(document.getElementById('edGuestTest').value.trim() || 'Tamu Kehormatan');
         document.getElementById('edPublicUrlBox').textContent = location.origin + location.pathname + '?u=' + slug + '&to=' + guest;
       };
-      window.copyPublicUrl = function () {
+window.copyPublicUrl = function () {
   if (typeof window.saveInvite === 'function') {
     try { window.saveInvite(); } catch (e) {}
   }
-        const url = (document.getElementById('edPublicUrlBox').textContent || '').trim();
-        if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => alert('Link disalin!'));
-        else prompt('Salin link:', url);
-      };
+  const slugEl = document.getElementById('edSlug');
+  const guestEl = document.getElementById('edGuestTest');
+  const slug = slugEl ? slugEl.value.trim() : '';
+  const guest = (guestEl ? guestEl.value.trim() : '') || 'Tamu Kehormatan';
+  const base = window.location.origin + window.location.pathname;
+  const url = slug
+    ? base + '?u=' + encodeURIComponent(slug) + '&to=' + encodeURIComponent(guest)
+    : ((document.getElementById('edPublicUrlBox') || {}).textContent || '').trim();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => alert('Link disalin: ' + url)).catch(() => prompt('Salin link:', url));
+  } else {
+    prompt('Salin link:', url);
+  }
+};
       window.openCurrentPublicLink = function () {
   if (typeof window.saveInvite === 'function') {
     try { window.saveInvite(); } catch (e) {}
